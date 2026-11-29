@@ -5,6 +5,14 @@ import { checkCalendarEdges } from "./raid-calendar-browser.js";
 export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof harness>>, checkpoint: () => Promise<void>) {
   const origin = h.cfg.origin;
   const path = origin + "/availability.html";
+  // Pin the initially opened week so the EU/US reset boundary cannot make
+  // one browser session start the scenarios a week ahead of another.
+  const initialWeek = (url: URL) => url.pathname === "/api/raid-availability/week" && !url.searchParams.has("week");
+  await page.route(initialWeek, route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("week", "2035-03-07");
+    return route.continue({ url: url.href });
+  });
   const player = new Client(origin);
   const signup = await player.signup("Agenda Browser");
   expect(signup.status).toBe(201);
@@ -141,6 +149,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await checkpoint();
   await page.goto(path);
   await enabled();
+  await page.unroute(initialWeek);
   await checkCalendarEdges(page);
   await h.pool.query("UPDATE applications SET status='SUBMITTED' WHERE user_id=$1", [playerId]);
   await checkpoint();
