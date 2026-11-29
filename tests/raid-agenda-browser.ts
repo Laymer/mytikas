@@ -149,9 +149,11 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await checkpoint();
   await page.goto(path);
   await enabled();
+  await expect(page.locator("#raids h3")).toHaveCount(3);
   await page.unroute(initialWeek);
   await checkCalendarEdges(page);
   await h.pool.query("UPDATE applications SET status='SUBMITTED' WHERE user_id=$1", [playerId]);
   await checkpoint();
   await page.goto(origin + "/account.html");
+  await expect(page.getByRole("heading", { name: "Your staff account" })).toBeVisible();
 }
