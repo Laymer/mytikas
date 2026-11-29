@@ -13,7 +13,7 @@ export const CLASSES = [
   "Warlock",
   "Druid",
 ];
-export async function rosterAccess(pool: Pool, id: string) {
+export async function rosterAccess(pool: Pick<Pool, "query">, id: string) {
   return !!(
     await pool.query(
       `SELECT 1 FROM users u LEFT JOIN applications a ON a.user_id=u.id WHERE u.id=$1 AND (u.email_verified_at IS NOT NULL OR u.activation_exempt) AND (u.role='ADMIN' OR a.status='JOINED')`,

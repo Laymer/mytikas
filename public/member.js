@@ -5,6 +5,9 @@ export function link(label, url) {
   return el;
 }
 export async function memberCards(root, me, render) {
+  const agenda = node("section", undefined, "card");
+  agenda.append(node("h2", "Raid availability"), link("Open my weekly agenda", "/availability.html"));
+  root.append(agenda);
   const discord = node("section", undefined, "card");
   discord.append(node("h2", "Guild Discord"));
   root.append(discord);

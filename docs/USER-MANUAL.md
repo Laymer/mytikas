@@ -60,6 +60,14 @@ staff must reopen it before you can revise it.
 Use **Sign out** before switching demo accounts. Signing out of the demo preserves
 your normal application login.
 
+## Plan a raid week
+
+Open **Raid Availability** after signing in. Check the displayed time zone, choose a week, and mark the half hours when you can play. Each Wednesday–Tuesday calendar starts blank. Use **Copy previous week** for a similar schedule, adjust it, then save. Changing the time zone displays your saved availability at the corresponding local times.
+
+Choose the raid sizes you would play. All three sizes start selected. The guild resets on Wednesday at midnight in Budapest, which can be Tuesday evening in North America. Check the guild-week dates when setting preferences near the reset.
+
+Confirmed guild members can see the best two-hour window and a nonoverlapping alternative for each size. Each player must be available for the whole window to count. A shortfall shows how many more players the raid needs. If only one window qualifies, only that time appears. Admins can see attendee names and edit a player's agenda.
+
 ## Review applications as staff
 
 Sign in as **admin@demo.test** or **moderator@demo.test**, then choose **Admin

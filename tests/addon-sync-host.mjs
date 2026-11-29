@@ -43,7 +43,7 @@ try {
   fs.writeFileSync(join(machine,'sources',commit,'.complete'),commit);
   fs.writeFileSync(privateKey,generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{format:'pem',type:'pkcs8'},publicKeyEncoding:{format:'pem',type:'spki'}}).privateKey,{mode:0o600});
   write(inputs,cfg);
-  const applied=Object.fromEntries(fs.readdirSync('migrations').filter(n=>n.endsWith('.sql')&&!n.startsWith('009_')).map(n=>[n,createHash('sha256').update(fs.readFileSync(join('migrations',n))).digest('hex')]));
+  const applied=Object.fromEntries(fs.readdirSync('migrations').filter(n=>n.endsWith('.sql') && n < '009_').map(n=>[n,createHash('sha256').update(fs.readFileSync(join('migrations',n))).digest('hex')]));
   write(join(home,'applied.json'),applied);
   fs.copyFileSync('scripts/addon-sync-grants.sql',join(home,'expected-grants.sql'));
   // Use a disposable local engine façade. The real CLI resolves its machine pointer,
@@ -120,7 +120,11 @@ elif a[0]=='compose':
  if 'up' in a and a[-1]=='archive-db': (p/'retained').touch()
  if a[-1]=='preflight' and cfg.get('preflight_failure'): sys.exit(1)
 `,{mode:0o700});
-  fs.cpSync(resolve('migrations'),join(home,'candidate-migrations'),{recursive:true});
+  // This installer targets the historical 008 → 009 upgrade.
+  const candidateDir=join(home,'candidate-migrations');
+  fs.mkdirSync(candidateDir);
+  for(const name of [...Object.keys(applied),'009_addon_submissions.sql'])
+    fs.copyFileSync(resolve('migrations',name),join(candidateDir,name));
   fails(/Usage/,'invalid');
   fails(/No archive database/,'pause');
   fails(/full upstream commit/,'upgrade-managed-web',image,'invalid');
