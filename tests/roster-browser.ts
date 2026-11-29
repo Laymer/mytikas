@@ -1,3 +1,4 @@
+import { raidAgendaBrowser } from "./raid-agenda-browser.js";
 import { memberBrowser } from "./member-browser.js";
 import { chromium, firefox, webkit, expect, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -51,6 +52,7 @@ try {
   ).toBeVisible();
   await checkpoint();
   await expect(page.getByRole("heading", {name: "Your staff account"})).toBeVisible();
+  await raidAgendaBrowser(page,h,checkpoint);
   await memberBrowser(page,h,checkpoint,measurePage);
   await page.getByRole("link", { name: "Admin panel" }).click();
   await page.getByText("Edit Raid Rosters", { exact: true }).click();

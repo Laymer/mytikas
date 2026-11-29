@@ -18,6 +18,7 @@ export async function memberBrowser(
 ) {
   process.env.ADDON_SUBMISSIONS_ENABLED = "1";
   const url = h.cfg.origin;
+  await expect(page.getByRole("link", {name: "Open my weekly agenda"})).toHaveAttribute("href", "/availability.html");
   const staffAccount = page.getByRole("heading", {name: "Your staff account"});
   await checkpoint();
   await page.goto(url + "/addon.html");
