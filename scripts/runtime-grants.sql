@@ -33,3 +33,6 @@ GRANT INSERT (version, notes, sha256, archive, submitted_by),
   SELECT (id, version, notes, sha256, created_at, status, archive_id, pr_number, detail, curseforge_file_id)
   ON addon_submissions TO :"runtime_role";
 GRANT USAGE ON SEQUENCE addon_submissions_id_seq TO :"runtime_role";
+-- Weekly raid agendas are initialized on the first save.
+GRANT SELECT, INSERT, UPDATE ON raid_agendas, raid_week_preferences TO :"runtime_role";
+GRANT SELECT, INSERT, DELETE ON raid_availability TO :"runtime_role";

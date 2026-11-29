@@ -116,3 +116,11 @@ Sign in as a website administrator and open the **Publish** sidebar on **Mytikas
 - Checksum comparison is on by default. **Skip checksum verification** omits the browser checksum comparison for that upload. Every published download still displays the SHA-256 of the stored bytes. Olympus ZIPs also undergo manifest and layout validation.
 
 Use **Make private** to restrict future downloads of a public file. Copies already downloaded remain with their recipients. Generic uploads and member downloads reside in the application database. The synchronizer keeps the submitted original in a dedicated archive database. Restore both databases together when moving an enabled deployment. The existing read-only GitHub importer can still import stable Olympus releases with unreserved versions. [Synchronizer deployment and backup guide](ADDON-SYNCHRONIZER.md)
+
+## Weekly raid availability (migration 010)
+
+Coordinate the maintenance window with the active deployment operator. Use the tested main image digest for the app, worker and migrator. Identify the current Compose project, active overlays and database volumes. Save the exact current image references, configuration and grants. Quiesce ingress and all writers including the add-on synchronizer where enabled. Take a backup and verify restoration in isolation, including the paired archive database where applicable.
+
+Apply the candidate migrations with the database owner, then apply its runtime grants. The historical 008-to-009 add-on installer is specific to that release. Start the candidate services using the existing deployment configuration. Verify schema readiness, worker health, and access through the non-owner runtime role. With test accounts, save and reopen an agenda, verify the displayed guild reset and confirm that only an admin can open another account’s calendar. Restore ingress and the previous synchronizer state after verification.
+
+Readiness checks match the complete migration set. An image-only rollback after 010 fails that check. Prefer fixing forward. If the operator accepts the recovery point, preserve the upgraded state, restore the verified pre-upgrade snapshot into fresh storage with the corresponding image and grants, verify readiness and account data, and switch traffic back.

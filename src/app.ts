@@ -11,6 +11,7 @@ import {
   recoveryAddress,
   cancelTokens,
 } from "./email.js";
+import { installRaidAvailability } from "./raid-availability.js";
 import { installRosters, rosterAccess } from "./rosters.js";
 import { createFightersProvider } from "./fighters.js";
 import { schemaReady } from "./migrate.js";
@@ -569,6 +570,7 @@ export function createApp(
     await checkMembership(pool, id, verify, false, req.user!.id);
     res.json(await detail(pool, id));
   });
+  installRaidAvailability(app, pool, authenticated);
   installRosters(app, pool);
   app.use("/api/admin", authenticated, staff);
   installAddonUpload(app, pool, admin);

@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { buildCalendarWeek, currentWednesday, rankWindows } from "../src/raid-calendar.js";
+
+const guild = "Europe/Budapest";
+const us = "America/New_York";
+assert.equal(currentWednesday(guild, new Date("2026-11-24T23:00:00Z")), "2026-11-25");
+assert.equal(currentWednesday(us, new Date("2026-11-24T23:00:00Z")), "2026-11-18");
+assert.equal(currentWednesday(us, new Date("2026-11-25T05:00:00Z")), "2026-11-25");
+for (const invalid of ["2026-02-31", "2026-11-24", "2026-1-7", ""])
+  assert.throws(() => buildCalendarWeek(invalid, guild), RangeError);
+for (const invalid of ["", "+01:00", "Unknown/Clock"])
+  assert.throws(() => buildCalendarWeek("2026-11-25", invalid), RangeError);
+
+const euFall = buildCalendarWeek("2026-10-21", guild);
+const usFall = buildCalendarWeek("2026-10-21", us);
+assert.equal(euFall.slots.length, 338);
+assert.equal(usFall.slots.length, 336);
+assert.deepEqual(euFall.slots.filter(s => s.day === 4 && s.time === "02:00"), [
+  {start: "2026-10-25T00:00:00.000Z", day: 4, time: "02:00", offset: "GMT+2"},
+  {start: "2026-10-25T01:00:00.000Z", day: 4, time: "02:00", offset: "GMT+1"},
+]);
+assert.equal(buildCalendarWeek("2026-10-28", us).slots.length, 338);
+assert.equal(buildCalendarWeek("2026-10-28", guild).slots.length, 336);
+const usSpring = buildCalendarWeek("2026-03-04", us);
+assert.equal(usSpring.slots.length, 334);
+assert.equal(usSpring.slots.some(s => s.day === 4 && s.time === "02:30"), false);
+assert.equal(buildCalendarWeek("2026-03-04", guild).slots.length, 336);
+const nepal = buildCalendarWeek("2026-03-04", "Asia/Kathmandu");
+assert.deepEqual(nepal.slots[0], {start:"2026-03-03T18:15:00.000Z", day:0, time:"00:00", offset:"GMT+5:45"});
+assert.equal(nepal.slots.at(-1)?.day, 6);
+
+const week = buildCalendarWeek("2026-11-25", guild);
+const from = (start: string, blocks: number) => new Set(
+  Array.from({length: blocks}, (_, i) => new Date(Date.parse(start) + i * 1_800_000).toISOString()),
+);
+const beforeWeek = new Date("2026-11-20T00:00:00Z");
+const players = new Map([
+  ["all evening", from("2026-11-26T21:00:00Z", 9)],
+  ["first raid", from("2026-11-26T21:00:00Z", 5)],
+  ["missing a block", from("2026-11-26T21:00:00Z", 4)],
+  ["off grid", from("2026-11-26T20:45:00Z", 5)],
+]);
+players.get("missing a block")!.delete("2026-11-26T22:00:00.000Z");
+const ranked = rankWindows(week.start, week.end, players, beforeWeek);
+assert.deepEqual(ranked.best, {
+  start: "2026-11-26T21:00:00.000Z", end:"2026-11-26T23:00:00.000Z", count: 3,
+  userIds: ["all evening", "first raid", "off grid"],
+});
+assert.deepEqual(ranked.alternative, {
+  start: "2026-11-26T23:00:00.000Z", end:"2026-11-27T01:00:00.000Z", count: 1, userIds: ["all evening"],
+});
+const ongoing = rankWindows(week.start, week.end, players, new Date("2026-11-26T21:00:00.001Z"));
+assert.equal(ongoing.best?.start, "2026-11-26T21:30:00.000Z");
+assert.equal(ongoing.best?.count, 2);
+assert.deepEqual(rankWindows(week.start, week.end, new Map(), beforeWeek), {best:null, alternative:null});
+const shorter = new Map([["early",from("2026-11-26T18:00:00Z",3)],["late",from("2026-11-26T18:30:00Z",3)]]);
+assert.equal(rankWindows(week.start,week.end,shorter,beforeWeek).best, null);
+
+const reset = new Map([["boundary", from("2026-12-01T21:30:00Z", 6)]]);
+assert.equal(rankWindows(week.start,week.end,reset,beforeWeek).best, null);
+reset.set("boundary", from("2026-12-01T21:00:00Z", 6));
+const ending = rankWindows(week.start,week.end,reset,beforeWeek);
+assert.equal(ending.best?.end, week.end);
+assert.equal(ending.alternative, null);
+const acrossFold = new Map([["both hours", from("2026-10-25T00:00:00Z", 4)]]);
+const foldRanked = rankWindows(euFall.start, euFall.end, acrossFold, new Date("2026-10-01T00:00:00Z"));
+assert.equal(foldRanked.best?.end, "2026-10-25T02:00:00.000Z");
+console.log("Raid calendar and recommendation checks passed");

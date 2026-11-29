@@ -66,6 +66,17 @@ try {
   await tick(pool,cfg.discordWebhook,cfg.origin,h.verify);
   assert.equal((await user.application()).application.status,'JOINED');
   assert.equal(h.discord.messages.length,1);
+  const guildWeek = '2099-11-04'; // Wednesday, safely ahead of the current raid week.
+  const agendaPath = '/api/raid-availability/week?week=' + guildWeek;
+  const blank = await user.request(agendaPath + '&timeZone=Europe/Budapest');
+  assert.equal(blank.status,200);
+  const slots = blank.data.calendar.slots.slice(0,4).map((slot: {start: string}) => slot.start);
+  const draft = {revision:0,timeZone:'Europe/Budapest',slots,preferences:[{week:guildWeek,sizes:[10]}]};
+  assert.equal((await user.request(agendaPath,draft)).status,200);
+  const suggestions = await user.request('/api/raid-availability/suggestions?week=' + guildWeek);
+  assert.equal(suggestions.status,200);
+  assert.deepEqual(suggestions.data.raids.map((raid: {best: {count:number} | null}) => raid.best?.count ?? 0),[1,0,0]);
+  assert.equal((await user.request(agendaPath,{...draft,revision:1,slots:[]})).status,200);
   assert.equal((await user.request('/api/auth/logout',{})).status,200);
   await user.login('runtime.applicant@example.test');
   await cleanupTick(pool);

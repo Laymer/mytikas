@@ -1,0 +1,115 @@
+const MINUTE = 60_000;
+const HALF_HOUR = 30 * MINUTE;
+const TWO_HOURS = 4 * HALF_HOUR;
+const DAY = 24 * 60 * MINUTE;
+
+function calendarFormatter(timeZone: string) {
+  if (typeof timeZone !== "string" || !timeZone || /^[+-]/.test(timeZone))
+    throw new RangeError("Choose a named time zone.");
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset",
+  });
+}
+
+function localParts(formatter: Intl.DateTimeFormat, instant: number) {
+  const fields = Object.fromEntries(formatter.formatToParts(instant).map(part => [part.type, part.value]));
+  return {
+    date: `${fields.year!.padStart(4, "0")}-${fields.month}-${fields.day}`,
+    time: `${fields.hour}:${fields.minute}`,
+    offset: fields.timeZoneName!,
+  };
+}
+
+function dateLabel(instant: number) {
+  return new Date(instant).toISOString().split("T")[0]!;
+}
+
+export function currentWednesday(timeZone: string, now = new Date()) {
+  const {date} = localParts(calendarFormatter(timeZone), now.getTime());
+  const midnight = Date.parse(date);
+  const daysSinceWednesday = (new Date(midnight).getUTCDay() + 4) % 7;
+  return dateLabel(midnight - daysSinceWednesday * DAY);
+}
+
+// Locate the first real minute of the civil date. Midnight may skip or repeat,
+// and subtracting a fixed UTC offset gives the wrong result across DST.
+function localDayStart(date: string, formatter: Intl.DateTimeFormat) {
+  const utcMinute = Date.parse(date) / MINUTE;
+  let earlier = utcMinute - 36 * 60;
+  let later = utcMinute + 36 * 60;
+  while (later - earlier > 1) {
+    const middle = Math.floor((earlier + later) / 2);
+    if (localParts(formatter, middle * MINUTE).date < date) earlier = middle;
+    else later = middle;
+  }
+  return later * MINUTE;
+}
+
+export interface CalendarSlot {
+  start: string;
+  day: number;
+  time: string;
+  offset: string;
+}
+
+export function buildCalendarWeek(wednesday: string, timeZone: string) {
+  const midnight = Date.parse(wednesday);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(wednesday) || !Number.isFinite(midnight) ||
+      dateLabel(midnight) !== wednesday || new Date(midnight).getUTCDay() !== 3)
+    throw new RangeError("Choose a Wednesday in YYYY-MM-DD format.");
+  const following = dateLabel(midnight + 7 * DAY);
+  if (following.length !== 10) throw new RangeError("Week is outside the calendar.");
+  const formatter = calendarFormatter(timeZone);
+  const start = localDayStart(wednesday, formatter);
+  const end = localDayStart(following, formatter);
+  const slots: CalendarSlot[] = [];
+  for (let instant = start; instant < end; instant += HALF_HOUR) {
+    const {date, time, offset} = localParts(formatter, instant);
+    slots.push({start: new Date(instant).toISOString(), day: (Date.parse(date) - midnight) / DAY, time, offset});
+  }
+  return {start: new Date(start).toISOString(), end: new Date(end).toISOString(), slots};
+}
+
+export interface RaidWindow {
+  start: string;
+  end: string;
+  count: number;
+  userIds: string[];
+}
+
+/** Each player supplies the UTC starts of their available 30-minute blocks. */
+export function rankWindows(weekStart: string, weekEnd: string, players: ReadonlyMap<string, ReadonlySet<string>>, now = new Date()) {
+  const start = Date.parse(weekStart);
+  const end = Date.parse(weekEnd);
+  const earliest = now.getTime() < end ? Math.max(start, now.getTime()) : start;
+  const attendance = new Map<number, string[]>();
+  for (const [userId, slots] of players) {
+    const instants = [...slots].map(slot => Date.parse(slot)).sort((a, b) => a - b);
+    // Merge touching blocks before testing coverage. A member's local
+    // half-hours can start at :15 or :45 on the guild clock.
+    for (let i = 0; i < instants.length;) {
+      const first = instants[i++]!;
+      let until = first + HALF_HOUR;
+      while (i < instants.length && instants[i]! <= until) {
+        until = instants[i++]! + HALF_HOUR;
+      }
+      const firstIndex = Math.ceil((Math.max(first, earliest) - start) / HALF_HOUR);
+      const lastStart = Math.min(until, end) - TWO_HOURS;
+      for (let t = start + firstIndex * HALF_HOUR; t <= lastStart; t += HALF_HOUR) {
+        const available = attendance.get(t);
+        if (available) available.push(userId);
+        else attendance.set(t, [userId]);
+      }
+    }
+  }
+  const ranked = [...attendance].sort(([a, aUsers], [b, bUsers]) => bUsers.length - aUsers.length || a - b);
+  const best = ranked[0];
+  const alternative = best && ranked.find(([startTime]) => Math.abs(startTime - best[0]) >= TWO_HOURS);
+  function result(entry: [number, string[]] | undefined): RaidWindow | null {
+    if (!entry) return null;
+    const [startTime, userIds] = entry;
+    return {start: new Date(startTime).toISOString(), end: new Date(startTime + TWO_HOURS).toISOString(), count: userIds.length, userIds};
+  }
+  return {best: result(best), alternative: result(alternative)};
+}
