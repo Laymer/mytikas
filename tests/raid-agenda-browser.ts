@@ -142,6 +142,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.goto(path);
   await enabled();
   await checkCalendarEdges(page);
+  await h.pool.query("UPDATE applications SET status='SUBMITTED' WHERE user_id=$1", [playerId]);
   await checkpoint();
   await page.goto(origin + "/account.html");
 }

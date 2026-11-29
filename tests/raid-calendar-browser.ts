@@ -7,14 +7,14 @@ export async function checkCalendarEdges(page: Page) {
 
   // Only supply the initial week and zone. Each read, edit and copy uses the
   // real authenticated routes and the database attached to this browser run.
-  async function openWeek(week: string, zone: string) {
+  async function openWeek(week: string, zone: string, query = "") {
     await page.route(url => url.pathname === "/api/raid-availability/week" && !url.searchParams.has("week"), route => {
       const url = new URL(route.request().url());
       url.searchParams.set("week", week);
       url.searchParams.set("timeZone", zone);
       return route.continue({url: url.href});
     }, {times: 1});
-    await page.goto(new URL("/availability.html", page.url()).href);
+    await page.goto(new URL("/availability.html" + query, page.url()).href);
     await expect(page.locator("#zone")).toHaveValue(zone);
     await expect(page.locator(`#preferences input[data-week="${week}"]`)).toHaveCount(3);
     await expect(planner).toBeEnabled();
@@ -40,8 +40,10 @@ export async function checkCalendarEdges(page: Page) {
 
   // Tuesday evening in New York, early Wednesday in Budapest. Both guild
   // weeks overlap this editor; the new guild week should open by default.
-  await page.clock.setFixedTime(new Date("2026-11-04T01:00:00Z"));
-  await openWeek("2026-10-28", "America/New_York");
+  await page.addInitScript(() => {
+    if (location.search === "?guild-reset-test") Date.now = () => Date.parse("2026-11-04T01:00:00Z");
+  });
+  await openWeek("2026-10-28", "America/New_York", "?guild-reset-test");
   await expect(page.locator("#guild-week")).toHaveValue("2026-11-04");
   const changedWeek = page.waitForResponse(response => {
     const url = new URL(response.url());
