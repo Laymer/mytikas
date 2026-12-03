@@ -231,35 +231,101 @@ export function render(canvas, self, riders, time, seed) {
         c,
       );
     }
-    const nose = [0, 0.5, 2],
-      left = [-0.8, 0.25, -1.5],
-      right = [0.8, 0.25, -1.5],
-      keel = [0, -0.3, -1.2],
-      seat = [0, 0.7, -0.3];
-    for (const [v, c] of [
-      [[nose, left, keel], "#263f47"],
-      [[nose, right, keel], "#303f44"],
-      [[nose, left, seat], "#e9b958"],
-      [[nose, right, seat], "#ffe19a"],
-      [[seat, left, right], "#483731"],
-    ])
-      hull(v, c);
-    function solid(y, width, height, depth, color) {
+    // Loft the hull through transverse sections. The rub rail follows both chines.
+    const sections = [
+      [-1.6, 0.68, 0.36],
+      [-0.65, 0.85, 0.39],
+      [0.65, 0.74, 0.6],
+      [1.55, 0.43, 0.66],
+      [1.95, 0.05, 0.63],
+    ];
+    for (let i = 1; i < sections.length; i++) {
+      const [az, aw, ah] = sections[i - 1],
+        [bz, bw, bh] = sections[i];
+      for (const side of [-1, 1]) {
+        const a = side * aw,
+          d = side * bw;
+        hull(
+          [
+            [a * 0.68, -0.08, az],
+            [d * 0.68, -0.08, bz],
+            [d, bh - 0.12, bz],
+            [a, ah - 0.12, az],
+          ],
+          "#274652",
+        );
+        hull(
+          [
+            [a, ah - 0.12, az],
+            [d, bh - 0.12, bz],
+            [d, bh, bz],
+            [a, ah, az],
+          ],
+          "#e3aa42",
+        );
+        hull(
+          [
+            [a, ah, az],
+            [d, bh, bz],
+            [0, bh + 0.08, bz],
+            [0, ah + 0.08, az],
+          ],
+          side < 0 ? "#d9e7da" : "#b1ceca",
+        );
+      }
+    }
+    hull(
+      [
+        [-0.68, 0.36, -1.6],
+        [0.68, 0.36, -1.6],
+        [0.46, -0.08, -1.6],
+        [-0.46, -0.08, -1.6],
+      ],
+      "#394d51",
+    );
+    function block(x, y, z, width, height, depth, side, top = side) {
       const ring = (dy) =>
         [
           [-1, -1],
           [1, -1],
           [1, 1],
           [-1, 1],
-        ].map(([x, z]) => [x * width, y + dy, z * depth - 0.3]);
-      const a = ring(0),
-        b = ring(height);
+        ].map(([a, b]) => [x + a * width, y + dy, z + b * depth]);
+      const low = ring(0),
+        high = ring(height);
       for (let i = 0; i < 4; i++)
-        hull([a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]], color);
-      hull(b, color);
+        hull([low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]], side);
+      hull(high, top);
     }
-    solid(0.53, 0.36, 0.83, 0.28, classes[rider.class] || "#cb9c45");
-    solid(1.36, 0.23, 0.46, 0.22, "#bb835a");
+    block(0, 0.44, -0.43, 0.34, 0.21, 0.76, "#3b4548", "#555d57");
+    block(0, 0.66, 0.68, 0.22, 0.38, 0.27, "#30505a", "#57767b");
+    block(0, 1.02, 0.58, 0.55, 0.09, 0.07, "#333f44");
+    const jacket = classes[rider.class] || "#cb9c45";
+    for (const side of [-1, 1]) {
+      block(side * 0.37, 0.43, -0.23, 0.13, 0.35, 0.32, "#353f49");
+      block(side * 0.42, 0.36, -0.57, 0.14, 0.12, 0.19, "#222f36");
+      block(side * 0.37, 1.01, 0.04, 0.12, 0.22, 0.25, jacket);
+      block(side * 0.42, 1.02, 0.36, 0.085, 0.12, 0.19, "#b67e59");
+    }
+    block(0, 0.67, -0.23, 0.29, 0.26, 0.25, "#4e5556");
+    block(0, 0.87, -0.16, 0.33, 0.51, 0.22, jacket);
+    for (const side of [-1, 1])
+      block(side * 0.19, 0.93, -0.39, 0.04, 0.43, 0.02, "#3a4b4d");
+    block(0, 1.38, -0.1, 0.19, 0.28, 0.19, "#bf8864");
+    block(0, 1.54, -0.12, 0.22, 0.19, 0.22, "#345661", "#678795");
+    if (b.speed > 3 && !b.air) {
+      for (const side of [-1, 1]) {
+        const length = Math.min(5, b.speed * 0.15);
+        hull(
+          [
+            [side * 0.54, 0.04, -1.5],
+            [side * 0.82, 0.06, -1.4],
+            [side * (1 + length * 0.3), 0.02, -1.6 - length],
+          ],
+          "#b2ddcf",
+        );
+      }
+    }
     label(b.x, b.y + 2.6, b.z, rider.name, "#fff5dc", 14);
   }
   polygons.sort((a, b) => b.depth - a.depth);
