@@ -166,11 +166,15 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.locator("#overlap-prev").click();
   await expect(page.locator("#overlap-week")).toHaveText(originalWeek!);
   for (const size of ["10","20","40",""]) {
+    const oldBody = await page.locator("#overlap-grid tbody").elementHandle();
     await page.locator("#overlap-size").selectOption(size);
+    await page.waitForFunction(body => !body.isConnected, oldBody!);
     await enabled();
+    await oldBody!.dispose();
   }
   const count = page.locator("#overlap-grid td button").first();
   await count.focus();
+  await expect(count).toBeFocused();
   await expect(page.locator("#overlap-inspect")).toHaveText((await count.getAttribute("aria-label"))!);
   const available = page.locator("#overlap-grid button").filter({hasText:/^1$/}).first();
   await available.hover();
