@@ -190,11 +190,22 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   // Check full and oversubscribed counts in a large-guild response.
   await page.route("**/api/raid-availability/suggestions?*", async route => {
     const apiResponse = await route.fetch(), json = await apiResponse.json();
-    for (const raid of json.raids) if (raid.windows.length) raid.windows[0].count = raid.size === 10 ? 11 : raid.size;
+    for (const raid of json.raids) {
+      const best = raid.windows[0];
+      if (!best) continue;
+      best.count = raid.size === 10 ? 11 : raid.size;
+      for (const [index, slot] of json.calendar.slots.entries()) {
+        if (slot.start >= best.start && slot.start < best.end)
+          raid.counts[index] = best.count + (slot.start === best.start ? 1 : 0);
+      }
+    }
     await route.fulfill({response: apiResponse, json});
   });
   await page.locator("#reload").click();
   await expect(page.locator("#raids")).toContainText("11 available · 1 extra");
+  await block(1).first().tap();
+  await expect(inspector).toContainText("11 available for the full two hours");
+  await expect(inspector).toContainText("12 available this half hour");
   await page.locator("#suggestion-size").selectOption("20");
   await expect(page.locator("#raids")).toContainText("20 available · full raid");
   await page.unroute("**/api/raid-availability/suggestions?*");
