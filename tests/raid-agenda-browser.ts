@@ -153,6 +153,11 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.goto(path);
   await enabled();
   await expect(page.locator("#raids h3")).toHaveCount(3);
+  await page.route(url => url.pathname.endsWith("/overlap") && !url.searchParams.has("week"), route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("week", "2035-03-14");
+    return route.continue({url: url.href});
+  }, {times: 1});
   await page.locator("#overlap summary").first().click();
   await expect(page.locator("#overlap-inspect")).toContainText("Hover");
   const originalWeek = await page.locator("#overlap-week").textContent();
@@ -167,8 +172,13 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   const count = page.locator("#overlap-grid td button").first();
   await count.focus();
   await expect(page.locator("#overlap-inspect")).toHaveText((await count.getAttribute("aria-label"))!);
-  await count.hover();
+  const available = page.locator("#overlap-grid button").filter({hasText:/^1$/}).first();
+  await available.hover();
+  await expect(page.locator("#overlap-inspect")).toContainText("Agenda Browser");
   await count.tap();
+  await expect(page.locator("#overlap-inspect")).toContainText("No members available");
+  await available.tap();
+  await expect(page.locator("#overlap-inspect")).toContainText("Agenda Browser");
   await expect(page.locator("#scope")).toHaveValue("recurring");
   await slot(1,"20:00").click();
   await page.locator("#save").click();
@@ -182,6 +192,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.locator("#restore").click();
   await expect(slot(1,"20:00")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("#restore")).toBeHidden();
+  await checkpoint();
   await page.unroute(initialWeek);
   await checkCalendarEdges(page);
   await h.pool.query("UPDATE applications SET status='SUBMITTED' WHERE user_id=$1", [playerId]);
