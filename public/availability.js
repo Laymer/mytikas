@@ -115,7 +115,12 @@ async function drawOverlap(date = overlapWeek) {
         button.setAttribute("aria-label", detail);
         button.title = detail;
         const inspect = () => { $("#overlap-inspect").textContent = detail; };
-        button.onfocus = button.onmouseenter = button.onclick = inspect;
+        button.onfocus = button.onclick = inspect;
+        // Focusing a cell can scroll another cell under a stationary mouse.
+        // Keep the focused details until the pointer actually moves.
+        button.onmousemove = event => {
+          if (event.movementX || event.movementY) inspect();
+        };
         td.append(button);
       }
       row.append(td);
