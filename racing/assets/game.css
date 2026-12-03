@@ -1,0 +1,78 @@
+#water {
+  position: relative;
+  overflow: hidden;
+  background: #338b96;
+  border: 1px solid #968052;
+  border-radius: 0.6rem;
+}
+#water canvas {
+  display: block;
+  width: 100%;
+  height: min(64vh, 680px);
+}
+#hud,
+#count {
+  position: absolute;
+  background: #15282ddd;
+  color: #fff4d8;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.3rem;
+  font: 600 1rem system-ui;
+}
+#hud {
+  top: 0.65rem;
+  left: 0.65rem;
+}
+#count {
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  font-size: 2rem;
+}
+#count:empty {
+  display: none;
+}
+.touch {
+  display: none;
+  position: absolute;
+  bottom: 0.6rem;
+  gap: 0.45rem;
+}
+.touch button {
+  touch-action: none;
+  user-select: none;
+  min-height: 48px;
+  min-width: 52px;
+  color: white;
+  background: #193c47da;
+}
+.touch.left {
+  left: 0.6rem;
+}
+.touch.right {
+  right: 0.6rem;
+}
+#rooms button,
+#actions button {
+  margin: 0.35rem;
+}
+#room ol {
+  padding-left: 2rem;
+}
+@media (pointer: coarse), (max-width: 780px) {
+  .touch {
+    display: flex;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #water canvas {
+    height: 83dvh;
+  }
+  body:has(#water:not([hidden])) header,
+  body:has(#water:not([hidden])) h1 {
+    display: none;
+  }
+  body:has(#water:not([hidden])) main {
+    padding: 0.3rem;
+  }
+}

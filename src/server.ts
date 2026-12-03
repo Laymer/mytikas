@@ -3,14 +3,17 @@ import { createPool } from "./db.js";
 import { createApp } from "./app.js";
 const cfg = config(),
   pool = createPool(cfg.databaseUrl);
-const server = createApp(pool, cfg).listen(cfg.port, "0.0.0.0", () =>
+const app = createApp(pool, cfg);
+const server = app.listen(cfg.port, "0.0.0.0", () =>
   console.log(`Mytikas listening at ${cfg.origin}`),
 );
+const stopRacing = app.locals.attachRacing(server);
 let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {
     if (stopping) return;
     stopping = true;
+    stopRacing();
     const deadline = setTimeout(() => {
       console.error("Web shutdown deadline exceeded");
       process.exit(1);

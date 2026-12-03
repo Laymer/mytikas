@@ -14,6 +14,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run typecheck
+      - run: node tests/racing.mjs
+      - run: node --import tsx tests/racing-access.mjs
       - run: npm audit --omit=dev --audit-level=high
       - run: for file in mytikas.sh mytikas-machine.sh; do bash -n "$file" || exit 1; done
       - run: docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d mytikas.sh mytikas-machine.sh
@@ -82,6 +84,8 @@ jobs:
           FRONTEND_COVERAGE: ${{ matrix.browser == 'chromium' && '1' || '0' }}
       - if: matrix.browser == 'chromium'
         run: node --import tsx tests/two-host.ts
+      - if: matrix.browser == 'chromium'
+        run: node --import tsx tests/racing-browser.mjs
       - if: matrix.browser == 'chromium'
         run: npm run test:visual
       - if: matrix.browser == 'chromium'
