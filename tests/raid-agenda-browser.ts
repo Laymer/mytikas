@@ -109,6 +109,10 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.goto(path);
   await expect(page.locator("#suggestions")).toBeVisible();
   await expect(page.locator("#raids")).toContainText("No two-hour window yet.");
+  expect(await page.locator("#suggestions").evaluate(suggestions =>
+    Boolean(suggestions.compareDocumentPosition(document.querySelector("#agenda")!) & Node.DOCUMENT_POSITION_FOLLOWING)
+  )).toBe(true);
+  await expect(page.locator("#suggestion-size")).toHaveValue("10");
   await page.locator("#account-query").fill("unmatched");
   await page.getByRole("button", { name: "Search accounts" }).click();
   await expect(page.locator("#matches")).toHaveText("No matching accounts.");
@@ -122,13 +126,56 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await enabled();
   await expect(page.locator("#raids")).toContainText("1 available · 9 short");
   await expect(page.locator("#raids")).toContainText("Agenda Browser");
-  await expect(page.locator("#raids strong").filter({ hasText: "Alternative" })).toHaveCount(0);
+  const ranks = page.locator("#raids ol > li[data-rank]");
+  const calendar = page.locator("#ranked-calendar");
+  await expect(ranks).toHaveCount(1);
   await page.locator("#range").click();
   await slot(0, "12:00").click();
-  await slot(0, "13:30").click();
+  await slot(0, "15:30").click();
+  await page.locator(`#preferences input[data-week="${week}"][value="40"]`).uncheck();
   await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
-  await expect(page.locator("#raids strong").filter({ hasText: "Alternative" })).toHaveCount(3);
+  await expect(ranks).toHaveCount(3);
+  const card = (rank: number) => ranks.nth(rank - 1);
+  const block = (rank: number) => calendar.locator(`.rank-slot[data-rank="${rank}"]`);
+  const inspector = calendar.locator(".rank-inspect");
+  await expect(card(1)).toContainText("1st choice");
+  await expect(card(2)).toContainText("Alternative 1");
+  await expect(card(3)).toContainText("Alternative 2");
+  for (const rank of [1, 2, 3]) await expect(block(rank)).toHaveCount(4);
+
+  await block(2).first().hover();
+  await expect(card(2)).toHaveClass(/is-active/);
+  await expect(calendar.locator('.rank-active[data-rank="2"]')).toHaveCount(4);
+  await expect(inspector).toContainText("1 available for the full two hours");
+
+  await card(3).getByRole("button").focus();
+  await expect(calendar.locator('.rank-active[data-rank="3"]')).toHaveCount(4);
+  await card(1).getByRole("button").hover();
+  await expect(calendar.locator('.rank-active[data-rank="1"]')).toHaveCount(4);
+  await block(3).first().tap();
+  await expect(card(3)).toHaveClass(/is-active/);
+  await block(2).first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(block(2).nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(calendar.locator(".rank-slot:focus")).toHaveAttribute("data-count", "0");
+  await expect(inspector).toContainText("0 available");
+  await page.keyboard.press("ArrowUp");
+  await expect(block(2).nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(block(2).first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await card(2).getByRole("button").tap();
+  await expect(card(2)).toHaveClass(/is-active/);
+  await expect(page.locator("#selection")).not.toContainText("Unsaved");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.locator("#suggestion-size").selectOption("40");
+  await expect(page.locator("#raids")).toContainText("No two-hour window yet.");
+  await expect(calendar.locator(".rank-slot[data-rank]")).toHaveCount(0);
+  await page.locator("#suggestion-size").selectOption("20");
+  await expect(card(1)).toContainText("1 available · 19 short");
   await page.locator("#guild-week").selectOption({ index: 1 });
   await expect(page.locator("#raids")).toContainText("No two-hour window yet.");
 
@@ -136,15 +183,19 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await expect(page.locator("#suggestions")).toBeVisible();
   await page.locator("#next").click();
   await expect(page.locator("#raids")).toContainText("1 available · 9 short");
-  await expect(page.locator("#raids")).not.toContainText("Agenda Browser");
+  await expect(page.locator("#suggestions")).not.toContainText("Agenda Browser");
+  await block(1).first().tap();
+  await expect(inspector).toContainText("1 available for the full two hours");
+  await expect(inspector).not.toContainText("Agenda Browser");
   // Check full and oversubscribed counts in a large-guild response.
   await page.route("**/api/raid-availability/suggestions?*", async route => {
     const apiResponse = await route.fetch(), json = await apiResponse.json();
-    for (const raid of json.raids) if (raid.best) raid.best.count = raid.size === 10 ? 11 : raid.size;
+    for (const raid of json.raids) if (raid.windows.length) raid.windows[0].count = raid.size === 10 ? 11 : raid.size;
     await route.fulfill({response: apiResponse, json});
   });
   await page.locator("#reload").click();
   await expect(page.locator("#raids")).toContainText("11 available · 1 extra");
+  await page.locator("#suggestion-size").selectOption("20");
   await expect(page.locator("#raids")).toContainText("20 available · full raid");
   await page.unroute("**/api/raid-availability/suggestions?*");
   await page.context().clearCookies();
@@ -152,7 +203,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await checkpoint();
   await page.goto(path);
   await enabled();
-  await expect(page.locator("#raids h3")).toHaveCount(3);
+  await expect(page.locator("#raids")).toContainText("No two-hour window yet.");
   await page.route(url => url.pathname.endsWith("/overlap") && !url.searchParams.has("week"), route => {
     const url = new URL(route.request().url());
     url.searchParams.set("week", "2035-03-14");

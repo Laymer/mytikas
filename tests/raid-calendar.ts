@@ -52,9 +52,18 @@ assert.deepEqual(ranked.alternative, {
 const ongoing = rankWindows(week.start, week.end, players, new Date("2026-11-26T21:00:00.001Z"));
 assert.equal(ongoing.best?.start, "2026-11-26T21:30:00.000Z");
 assert.equal(ongoing.best?.count, 2);
-assert.deepEqual(rankWindows(week.start, week.end, new Map(), beforeWeek), {best:null, alternative:null});
+const empty = rankWindows(week.start, week.end, new Map(), beforeWeek);
+assert.deepEqual(empty, {best:null, alternative:null, windows:[], counts:week.slots.map(() => 0)});
+const tied = rankWindows(week.start, week.end, new Map([["evening",from("2026-11-26T16:00:00Z",16)]]), beforeWeek);
+assert.deepEqual(tied.windows.map(w => w.start), [
+  "2026-11-26T16:00:00.000Z", "2026-11-26T18:00:00.000Z", "2026-11-26T20:00:00.000Z",
+]);
+assert.deepEqual(tied.windows.slice(0,2), [tied.best, tied.alternative]);
 const shorter = new Map([["early",from("2026-11-26T18:00:00Z",3)],["late",from("2026-11-26T18:30:00Z",3)]]);
-assert.equal(rankWindows(week.start,week.end,shorter,beforeWeek).best, null);
+const partial = rankWindows(week.start,week.end,shorter,beforeWeek);
+assert.equal(partial.best, null);
+assert.deepEqual(partial.counts.filter(n => n > 0), [1,2,2,1]);
+assert.deepEqual(ongoing.counts, ranked.counts);
 
 const reset = new Map([["boundary", from("2026-12-01T21:30:00Z", 6)]]);
 assert.equal(rankWindows(week.start,week.end,reset,beforeWeek).best, null);
@@ -65,4 +74,6 @@ assert.equal(ending.alternative, null);
 const acrossFold = new Map([["both hours", from("2026-10-25T00:00:00Z", 4)]]);
 const foldRanked = rankWindows(euFall.start, euFall.end, acrossFold, new Date("2026-10-01T00:00:00Z"));
 assert.equal(foldRanked.best?.end, "2026-10-25T02:00:00.000Z");
+assert.equal(foldRanked.counts.length,338);
+assert.deepEqual(euFall.slots.filter((_,index) => foldRanked.counts[index]).map(s=>s.time),["02:00","02:30","02:00","02:30"]);
 console.log("Raid calendar and recommendation checks passed");

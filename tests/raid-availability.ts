@@ -69,11 +69,22 @@ try {
   assert.equal((await user.request(editor, post(saved, []))).status, 409);
 
   await h.pool.query("UPDATE applications SET status='JOINED' WHERE user_id=$1", [account]);
-  const options = (await user.request(suggestions)).data.raids;
+  const suggested = (await user.request(suggestions)).data;
+  const options = suggested.raids;
+  for (const raid of options) {
+    assert.equal(raid.counts.length,suggested.calendar.slots.length);
+    assert.deepEqual(suggested.calendar.slots.filter((_: any,i: number) => raid.counts[i]).map((s: any) => s.start),
+      raid.size === 20 ? [] : selected);
+    assert.deepEqual(raid.windows, [raid.best,raid.alternative].filter(Boolean));
+    for (const window of raid.windows) assert.deepEqual(Object.keys(window).sort(), ["count","end","start"]);
+  }
+  assert(!JSON.stringify(suggested).includes("Agenda Raider"));
+  assert(!JSON.stringify(suggested).includes(account));
   assert.deepEqual(options.map((r: any) => r.best?.count ?? 0), [1,0,1]);
   assert.equal(options[0].alternative.start, selected[4]);
   assert.deepEqual(Object.keys(options[0].best).sort(), ["count","end","start"]);
   const officerOptions = (await admin.request(suggestions)).data.raids;
+  assert.deepEqual(officerOptions[0].windows.map((w: any) => w.attendees), [["Agenda Raider"],["Agenda Raider"]]);
   assert.deepEqual(officerOptions[0].best.attendees, ["Agenda Raider"]);
   assert.deepEqual(officerOptions[0].alternative.attendees, ["Agenda Raider"]);
   await h.pool.query("UPDATE applications SET status='REMOVED' WHERE user_id=$1", [account]);

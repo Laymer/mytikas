@@ -1,4 +1,5 @@
 import { $, api, message, node } from "./common.js";
+import { renderRankedCalendar } from "./ranked-calendar.js";
 import { rosterNavigation } from "./roster.js";
 
 const guildZone = "Europe/Budapest";
@@ -229,34 +230,58 @@ function display(data, account, zoneChanged = false) {
   picker.dataset.agenda = week.week;
   planner.hidden = false;
 }
+let suggestions;
+function drawSuggestions() {
+  const size = Number($("#suggestion-size").value);
+  const raid = suggestions.raids.find(raid => raid.size === size);
+  const list = node("ol", undefined, "raid-choices");
+  const calendar = $("#ranked-calendar");
+  function markChoice(rank) {
+    for (const item of list.children) item.classList.toggle("is-active", Number(item.dataset.rank) === rank);
+  }
+  const highlight = renderRankedCalendar(calendar, {...suggestions, raid, onInspect:markChoice});
+  for (const [index, window] of raid.windows.entries()) {
+    const rank = index + 1;
+    const item = node("li");
+    item.dataset.rank = String(rank);
+    const button = node("button", undefined, "raid-choice");
+    button.type = "button";
+    button.setAttribute("aria-controls", "ranked-calendar");
+    const start = new Date(window.start), end = new Date(window.end);
+    const day = new Intl.DateTimeFormat("en-GB", {weekday:"short", month:"short", day:"numeric", timeZone:viewerZone});
+    const clock = new Intl.DateTimeFormat("en-GB", {hour:"2-digit", minute:"2-digit", timeZone:viewerZone});
+    const dates = day.format(start) + (day.format(start) === day.format(end) ? "" : " – " + day.format(end));
+    button.append(node("strong", rank === 1 ? "1st choice" : "Alternative " + index, "choice-rank"),
+      node("span", dates, "choice-date"),
+      node("span", clock.format(start) + " – " + clock.format(end), "choice-time"),
+      node("span", viewerZone, "choice-zone"));
+    const diff = window.count - size;
+    button.append(node("span", window.count + " available · " +
+      (diff < 0 ? -diff + " short" : diff > 0 ? diff + " extra" : "full raid"), "choice-count"));
+    if (viewerZone !== guildZone) button.append(node("small",
+      instantLabel(window.start, guildZone) + " – " + instantLabel(window.end, guildZone) + " · Budapest"));
+    if (window.attendees) button.append(node("small", window.attendees.join(", "), "choice-names"));
+    const inspect = () => { markChoice(rank); highlight(rank); };
+    button.onfocus = button.onclick = inspect;
+    button.onpointermove = event => {
+      if (event.pointerType === "mouse" && (event.movementX || event.movementY)) inspect();
+    };
+    item.append(button);
+    list.append(item);
+  }
+  $("#raids").replaceChildren(raid.windows.length ? list : node("p", "No two-hour window yet."));
+  if (raid.windows.length) { markChoice(1); highlight(1); }
+}
 async function showRaids() {
   if (!me.canViewRosters) return;
-  const root = $("#raids");
-  root.replaceChildren();
+  suggestions = undefined;
+  $("#raids").replaceChildren();
+  $("#ranked-calendar").replaceChildren();
   $("#suggestions").hidden = false;
-  const { raids } = await api("/api/raid-availability/suggestions?week=" + $("#guild-week").value);
-  for (const raid of raids) {
-    const card = node("section");
-    card.append(node("h3", raid.size + " players"));
-    for (const [label, window] of [["Best time", raid.best], ["Alternative", raid.alternative]]) {
-      if (label === "Alternative" && !window) continue;
-      const line = node("p");
-      line.append(node("strong", label));
-      if (window) {
-        const diff = window.count - raid.size;
-        line.append(node("span", window.count + " available · " + (diff < 0 ? -diff + " short" : diff > 0 ? diff + " extra" : "full raid")));
-        for (const zone of new Set([viewerZone, guildZone])) {
-          line.append(node("small", zone + " · " + instantLabel(window.start, zone) + " – " + instantLabel(window.end, zone)));
-        }
-        if (window.attendees) line.append(node("small", window.attendees.join(", ")));
-      } else {
-        line.append("No two-hour window yet.");
-      }
-      card.append(line);
-    }
-    root.append(card);
-  }
+  suggestions = await api("/api/raid-availability/suggestions?week=" + $("#guild-week").value);
+  drawSuggestions();
 }
+$("#suggestion-size").onchange = () => { if (suggestions) drawSuggestions(); };
 async function load(account, date, zone, zoneChanged = false) {
   const data = await api(endpoint(account, date, zone));
   if (account.id === me.user.id) viewerZone = data.timeZone;
