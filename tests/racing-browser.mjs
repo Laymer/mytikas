@@ -53,7 +53,15 @@ try {
           );
       }),
     );
-    await page.goto(base + "/play");
+    await page.goto(h.cfg.origin + "/account.html");
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Mytikas Wave", exact: true })
+      .click();
+    await expect(page).toHaveURL(base + "/play");
+    await expect(
+      page.getByRole("heading", { name: "Mytikas Wave", exact: true }),
+    ).toBeVisible();
     sessions.push({ page, c, id: person.user_id, context });
   }
   const [a, b] = sessions;
