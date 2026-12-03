@@ -21,6 +21,12 @@
     <p id="signin" hidden><a href="/account.html">Sign in</a> to open your weekly agenda.</p>
     <fieldset id="planner" hidden>
       <legend class="visually-hidden">Weekly raid planner</legend>
+      <details class="card" id="overlap" hidden><summary>Overlap</summary>
+        <div class="week-navigation"><button id="overlap-prev" type="button">Previous guild week</button><strong id="overlap-week"></strong><button id="overlap-next" type="button">Next guild week</button></div>
+        <label>Raid size <select id="overlap-size"><option value="">All eligible members</option><option value="10">10 players</option><option value="20">20 players</option><option value="40">40 players</option></select></label>
+        <p id="overlap-inspect" role="status"></p>
+        <div class="agenda-scroll"><table id="overlap-grid" aria-label="Half-hour attendance in Europe/Budapest"></table></div>
+      </details>
       <section id="admin-picker" class="card" hidden>
         <h2>Edit an agenda</h2>
         <form id="find-account"><label for="account-query">Find an account by email</label>
@@ -34,13 +40,14 @@
         <label for="zone">Agenda time zone</label><select id="zone"></select>
         <p id="zone-hint" class="meta">Saved times stay at the same instant when you change zones.</p>
         <div class="planner-controls"><button type="button" id="copy">Copy previous week’s hours</button><button type="button" id="range" aria-pressed="false">Select a range</button></div>
+        <p id="source"></p>
         <p id="grid-hint">Tap a cell to toggle it. To fill or clear several half hours, select a range and choose its first and last cells in one day. Use arrow keys to move and Space to select. A half mark (½) means only part of the block is available.</p>
         <div id="grid-scroll" class="agenda-scroll" role="region" aria-label="Weekly availability" tabindex="0">
           <table id="agenda" aria-describedby="grid-hint"><thead></thead><tbody></tbody></table>
         </div>
         <p id="selection" role="status"></p>
         <div id="preferences"></div>
-        <div class="planner-controls"><button id="save" type="button">Save availability</button><button id="reload" type="button">Reload week</button></div>
+        <div class="planner-controls"><label>Save for <select id="scope"><option value="recurring">This and following weeks</option><option value="dated">This week only</option></select></label><button id="save" type="button">Save availability</button><button id="reload" type="button">Reload week</button><button type="button" id="restore" hidden>Restore usual schedule</button></div>
       </section>
       <section id="suggestions" class="card" hidden><h2>Suggested raid times</h2><p>Each count includes confirmed members who chose that raid size and can attend the full two hours.</p><label for="guild-week">Guild week · Wednesday reset in Europe/Budapest</label><select id="guild-week"></select><div id="raids"></div></section>
     </fieldset>

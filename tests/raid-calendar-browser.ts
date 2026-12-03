@@ -20,6 +20,7 @@ export async function checkCalendarEdges(page: Page) {
     await expect(planner).toBeEnabled();
   }
   async function save() {
+    await page.locator("#scope").selectOption("dated");
     await page.locator("#save").click();
     await expect(page.locator("#selection")).toContainText("Availability saved");
     await expect(planner).toBeEnabled();
@@ -70,6 +71,10 @@ export async function checkCalendarEdges(page: Page) {
 
   await openWeek("2031-12-31", "UTC");
   await expect(page.locator("#week-label")).toContainText(/2031.*2032/);
+  const newYear = grid.locator("thead th").nth(2);
+  await newYear.locator("summary").click();
+  await expect(newYear.locator("details")).toContainText("United States");
+  await newYear.locator("summary").click();
   await cell(0,"12:00").click();
   await save();
   const zone = page.locator("#zone");
