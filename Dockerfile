@@ -4,6 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
+COPY racing ./racing
 RUN npm run build
 RUN npm prune --omit=dev
 
@@ -24,6 +25,7 @@ COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
 COPY --chown=node:node migrations ./migrations
 COPY --chown=node:node public ./public
+COPY --chown=node:node racing ./racing
 USER node
 EXPOSE 8080
 CMD ["node", "dist/server.js"]

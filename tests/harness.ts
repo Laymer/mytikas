@@ -98,7 +98,13 @@ export async function harness() {
     secureCookies: false,
     discordWebhook: `http://127.0.0.1:${fixturePort}/discord`,
   };
-  let server = createServer(createApp(pool, cfg, verify));
+  function racingServer() {
+    const app = createApp(pool, cfg, verify);
+    const server = createServer(app);
+    const stopRacing = app.locals.attachRacing(server);
+    return {server,stopRacing};
+  }
+  let {server,stopRacing} = racingServer();
   const appPort = await listen(server);
   cfg.origin = `http://127.0.0.1:${appPort}`;
   const hash = await hashPassword(PASS);
@@ -126,16 +132,18 @@ export async function harness() {
     admin,
     moderator,
     async restart() {
+      stopRacing();
       await close(server);
       await pool.end();
       await pg.stop();
       await pg.start();
       pool = createPool(databaseUrl);
       await migrate(pool);
-      server = createServer(createApp(pool, cfg, verify));
+      ({server,stopRacing} = racingServer());
       await listen(server, appPort);
     },
     async stop() {
+      stopRacing();
       await close(server);
       await close(fixture);
       await pool.end();

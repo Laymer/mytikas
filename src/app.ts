@@ -1,3 +1,4 @@
+import {installRacing, riderSql} from "../racing/server.js";
 import { addonDownloadsPaused, installMember, membershipDecisionsPaused, requireMembershipDecisionsOpen } from "./member.js";
 import { addonFilesUploadPath, installAddonFiles } from "./addon-files.js";
 import { addonUploadPath, addonSubmissionsEnabled, installAddonUpload } from "./addon-upload.js";
@@ -179,9 +180,7 @@ export function createApp(
     tableName: "sessions",
     pruneSessionInterval: false,
   });
-  app.use(
-    "/api",
-    session({
+  const memberSession = session({
       name: cookieName,
       secret: cfg.sessionSecret,
       store: sessionStore,
@@ -193,8 +192,8 @@ export function createApp(
         secure: cfg.secureCookies,
         maxAge: 7 * 24 * 60 * 60 * 1000,
       },
-    }),
-  );
+    });
+  app.use("/api", memberSession);
   app.use("/api", async (req, res, next) => {
     if (req.session.userId) {
       const {
@@ -292,6 +291,7 @@ export function createApp(
     );
     return { user: u, csrfToken: req.session.csrf };
   }
+  installRacing(app,pool,cfg,memberSession,sessionStore,authenticated);
   installMember(app,pool,cfg.origin,authenticated,admin);
   app.get("/api/auth/me", async (req, res) => {
     req.session.csrf ||= randomBytes(32).toString("hex");
@@ -303,6 +303,7 @@ export function createApp(
       membershipDecisionsPaused: membershipDecisionsPaused(),
       addonDownloadsPaused: downloadsPaused,
       addonSubmissionsEnabled: addonSubmissionsEnabled(),
+      canRace: req.user ? !!(await pool.query(riderSql,[req.user.id,req.session.authVersion??0])).rowCount : false,
       canDownloadAddon: !downloadsPaused && req.user ? !!(await pool.query(eligibleSql,[req.user.id])).rowCount : false,
       canViewRosters: req.user ? await rosterAccess(pool, req.user.id) : false,
       canEditRosters: req.user?.role === "ADMIN",
