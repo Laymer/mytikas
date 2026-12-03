@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { Client, harness } from "./harness.js";
 
@@ -89,6 +90,86 @@ try {
   const removed = await user.request(editor, post(adjusted.data, []));
   assert.equal(removed.status, 200);
   assert.deepEqual((await user.request(editor)).data.slots, []);
+  // The admin plans the following Thursday before the member opens that week.
+  await h.pool.query("UPDATE applications SET status='JOINED' WHERE user_id=$1", [account]);
+  const local = (await user.request(editor + "&timeZone=America/New_York")).data;
+  const evening = local.calendar.slots.filter((s: any) => s.day === 1 && s.time >= "20:00" && s.time < "22:00");
+  const regular = await user.request(editor, {...post(local, evening.map((s: any) => s.start), [20]), scope:"recurring"});
+  assert.equal(regular.status, 200);
+  assert.equal(regular.data.source, "usual");
+  const following = "2035-03-14", third = "2035-03-21";
+  const overlap = base + "/overlap?week=";
+  for (const viewer of [user, mod, anon]) assert.equal((await viewer.request(overlap + following)).status, viewer === anon ? 401 : 403);
+  const roster = async (week: string, size = "") => {
+    const response = await admin.request(overlap + week + size);
+    assert.equal(response.status, 200);
+    return response.data.calendar.slots.filter((s: any) => s.count);
+  };
+  const names = await roster(following);
+  assert.equal(names.length, 4);
+  assert.equal(names[0].start, "2035-03-16T00:00:00.000Z"); // US has changed clocks, Budapest has not.
+  for (const slot of names) { assert.equal(slot.count, 1); assert.deepEqual(slot.names, ["Agenda Raider"]); }
+  assert.deepEqual(await roster(following, "&size=20"), names);
+  for (const size of [10,40]) assert.deepEqual(await roster(following, "&size=" + size), []);
+  assert.equal((await admin.request(overlap + following + "&size=30")).status, 400);
+  const counts = async (week: string) => (await user.request(base + "/suggestions?week=" + week)).data.raids.map((r: any) => r.best?.count ?? 0);
+  assert.deepEqual(await counts(following), [0,1,0]);
+  const nextPath = base + "/week?week=" + following;
+  const nextWeek = (await user.request(nextPath)).data;
+  assert.equal(nextWeek.source, "usual");
+  const vacation = await user.request(nextPath, {...post(nextWeek, []), scope:"dated"});
+  assert.equal(vacation.data.source, "dated");
+  assert.deepEqual(await roster(following), []);
+  assert.deepEqual(await counts(following), [0,0,0]);
+  assert.deepEqual(await counts(third), [0,1,0]);
+  assert.equal((await roster(third)).length, 4);
+  // An earlier change to the usual schedule leaves the future vacation in place.
+  const current = (await user.request(editor)).data;
+  await user.request(editor, {...post(current, current.slots), scope:"recurring"});
+  assert.deepEqual(await counts(following), [0,0,0]);
+  const away = (await user.request(nextPath)).data;
+  assert.equal((await user.request(nextPath, {...post(away, []), scope:"restore"})).data.source, "usual");
+  assert.deepEqual(await counts(following), [0,1,0]);
+
+  const spring = (await user.request(base + "/week?week=2035-02-28&timeZone=America/New_York")).data;
+  const clocks = spring.calendar.slots.filter((s: any) => s.day === 4 && ["01:30","02:00"].includes(s.time));
+  await user.request(base + "/week?week=" + spring.week, {...post(spring, clocks.map((s: any) => s.start)), scope:"recurring"});
+  assert.equal((await user.request(editor)).data.slots.length, 1);
+  const fold = (await user.request(base + "/week?week=2035-10-31")).data;
+  assert.equal(fold.slots.length, 3);
+
+  // Rehearse the actual migration against 010 data in a rolled-back schema.
+  const client = await h.pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("CREATE SCHEMA seed_test; SET LOCAL search_path=seed_test");
+    await client.query("CREATE TABLE users(id uuid PRIMARY KEY)");
+    await client.query(await readFile("migrations/010_raid_agendas.sql", "utf8"));
+    const ids = Array.from({length:4}, () => randomUUID());
+    await client.query("INSERT INTO users SELECT unnest($1::uuid[])", [ids]);
+    await client.query("INSERT INTO raid_agendas SELECT id,'Europe/Budapest',1 FROM users");
+    const now = "(now() AT TIME ZONE 'Europe/Budapest')::date";
+    const wed = "(" + now + " - ((extract(isodow FROM " + now + ")::int + 4) % 7))";
+    for (const [i, offsets] of [[-7,0,7],[-7,7,14],[-14,-7],[]].entries()) {
+      for (const offset of offsets) {
+        const hour = 10 + offset / 7;
+        await client.query(`INSERT INTO raid_availability VALUES($1,
+          ((${wed} + $2::int) + make_time($3,15,0)) AT TIME ZONE 'Europe/Budapest')`, [ids[i],offset,hour]);
+        await client.query(`INSERT INTO raid_week_preferences VALUES($1,${wed}+$2::int,ARRAY[20])`, [ids[i],offset]);
+      }
+    }
+    await client.query(`INSERT INTO raid_week_preferences VALUES($1,${wed}+21,ARRAY[40])`, [ids[0]]);
+    await client.query(await readFile("migrations/011_recurring_raid_availability.sql", "utf8"));
+    for (const [i,offset] of [0,7,-7].entries()) {
+      const row = (await client.query(`SELECT quarters, (effective_at AT TIME ZONE time_zone)::date - ${wed} AS delta,
+        raid_effective_sizes(user_id,${wed}+14) AS sizes FROM raid_usual_hours WHERE user_id=$1`, [ids[i]])).rows[0];
+      assert.deepEqual(row, {quarters:[192 + (10 + offset / 7) * 4 + 1], delta:Math.max(0,offset), sizes:[20]});
+    }
+    assert.equal((await client.query("SELECT count(*)::int AS n FROM raid_usual_hours")).rows[0].n,3);
+    const empty = await client.query(`SELECT * FROM raid_effective_units($1,(${wed}+21)::timestamp AT TIME ZONE 'Europe/Budapest',
+      (${wed}+28)::timestamp AT TIME ZONE 'Europe/Budapest')`, [ids[0]]);
+    assert.equal(empty.rowCount, 0);
+  } finally { await client.query("ROLLBACK"); client.release(); }
   console.log("Weekly raid agenda permissions, revisions, weekly preferences, time zones and recommendations passed.");
 } finally {
   await h.stop();

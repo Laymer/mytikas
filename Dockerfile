@@ -12,7 +12,7 @@ ENV NODE_ENV=production
 # Bookworm security updates published after the pinned Node image.
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade \
-        libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 \
+        libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
     && rm -rf /var/lib/apt/lists/*
 # Runtime entrypoints use node directly; package managers belong only in build.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \

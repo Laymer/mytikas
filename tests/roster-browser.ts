@@ -19,7 +19,7 @@ try {
   const id = (await member.application()).application.id;
   await admin.request(`/api/admin/applications/${id}/approve`, {});
   await admin.request(`/api/admin/applications/${id}/join`, {});
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } }),
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true }),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   async function measurePage(target: Page) {

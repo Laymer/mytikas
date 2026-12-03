@@ -68,6 +68,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   const preference = page.locator("#preferences input").first();
   await preference.uncheck();
   await preference.check();
+  await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
   await expect(page.locator("#selection")).toContainText("Availability saved.");
   const week = await preference.getAttribute("data-week");
@@ -81,6 +82,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await admin.login();
   expect((await admin.request(savedEndpoint + "&userId=" + playerId, stored)).status).toBe(200);
   await first.click();
+  await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
   await expect(page.locator("#message")).toContainText("changed");
   await expect(first).toHaveAttribute("aria-pressed", "false");
@@ -124,6 +126,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.locator("#range").click();
   await slot(0, "12:00").click();
   await slot(0, "13:30").click();
+  await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
   await expect(page.locator("#raids strong").filter({ hasText: "Alternative" })).toHaveCount(3);
   await page.locator("#guild-week").selectOption({ index: 1 });
@@ -150,6 +153,50 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.goto(path);
   await enabled();
   await expect(page.locator("#raids h3")).toHaveCount(3);
+  await page.route(url => url.pathname.endsWith("/overlap") && !url.searchParams.has("week"), route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("week", "2035-03-14");
+    return route.continue({url: url.href});
+  }, {times: 1});
+  await page.locator("#overlap summary").first().click();
+  await expect(page.locator("#overlap-inspect")).toContainText("Hover");
+  const originalWeek = await page.locator("#overlap-week").textContent();
+  await page.locator("#overlap-next").click();
+  await expect(page.locator("#overlap-week")).not.toHaveText(originalWeek!);
+  await page.locator("#overlap-prev").click();
+  await expect(page.locator("#overlap-week")).toHaveText(originalWeek!);
+  for (const size of ["10","20","40",""]) {
+    const oldBody = await page.locator("#overlap-grid tbody").elementHandle();
+    await page.locator("#overlap-size").selectOption(size);
+    await page.waitForFunction(body => !body.isConnected, oldBody!);
+    await enabled();
+    await oldBody!.dispose();
+  }
+  const count = page.locator("#overlap-grid td button").first();
+  await count.focus();
+  await expect(count).toBeFocused();
+  await expect(page.locator("#overlap-inspect")).toHaveText((await count.getAttribute("aria-label"))!);
+  const available = page.locator("#overlap-grid button").filter({hasText:/^1$/}).first();
+  await available.hover();
+  await expect(page.locator("#overlap-inspect")).toContainText("Agenda Browser");
+  await count.tap();
+  await expect(page.locator("#overlap-inspect")).toContainText("No members available");
+  await available.tap();
+  await expect(page.locator("#overlap-inspect")).toContainText("Agenda Browser");
+  await expect(page.locator("#scope")).toHaveValue("recurring");
+  await slot(1,"20:00").click();
+  await page.locator("#save").click();
+  await expect(page.locator("#source")).toContainText("usual schedule");
+  await page.locator("#next").click();
+  await expect(slot(1,"20:00")).toHaveAttribute("aria-pressed","true");
+  await slot(1,"20:00").click();
+  await page.locator("#scope").selectOption("dated");
+  await page.locator("#save").click();
+  await expect(page.locator("#source")).toContainText("dated exception");
+  await page.locator("#restore").click();
+  await expect(slot(1,"20:00")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#restore")).toBeHidden();
+  await checkpoint();
   await page.unroute(initialWeek);
   await checkCalendarEdges(page);
   await h.pool.query("UPDATE applications SET status='SUBMITTED' WHERE user_id=$1", [playerId]);

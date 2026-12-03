@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { assertRole } from "./applications.js";
 import { transaction, type Pool } from "./db.js";
 import { buildCalendarWeek, currentWednesday, rankWindows } from "./raid-calendar.js";
+import { weekHolidays } from "./raid-holidays.js";
 import { rosterAccess } from "./rosters.js";
 import { HttpError, uuid } from "./validation.js";
 
@@ -45,7 +46,7 @@ async function readAgenda(c: PoolClient, target: string, week: unknown, zone: un
     currentWednesday(guildZone, new Date(Date.parse(end) - 1)),
   ])];
   const selected = await c.query<{ starts_at: Date }>(
-    "SELECT starts_at FROM raid_availability WHERE user_id=$1 AND starts_at >= $2 AND starts_at < $3",
+    "SELECT starts_at FROM raid_effective_units($1,$2,$3)",
     [target, start, end],
   );
   const units = new Set(selected.rows.map(row => row.starts_at.getTime()));
@@ -56,11 +57,15 @@ async function readAgenda(c: PoolClient, target: string, week: unknown, zone: un
     else if (first || second) partialSlots.push(slot.start);
   }
   const preferences = await c.query<{ week: string; raid_sizes: number[] }>(
-    "SELECT guild_week::text AS week, raid_sizes FROM raid_week_preferences WHERE user_id=$1 AND guild_week=ANY($2::date[])",
+    "SELECT w::text AS week, raid_effective_sizes($1,w) AS raid_sizes FROM unnest($2::date[]) w",
     [target, guildDates],
   );
+  const source = (await c.query(`SELECT dated_hours && tstzmultirange(tstzrange($2,$3,'[)')) AS dated,
+    EXISTS (SELECT 1 FROM raid_usual_hours WHERE user_id=$1 AND effective_at < $3) AS recurring
+    FROM raid_agendas WHERE user_id=$1`, [target, start, end])).rows[0];
   return {
-    ...view, storedTimeZone: account.time_zone as string | null,
+    ...view, source: source?.dated ? "dated" : source?.recurring ? "usual" : "empty",
+    holidays: weekHolidays(view.week), storedTimeZone: account.time_zone as string | null,
     revision: Number(account.revision), slots, partialSlots,
     preferences: guildDates.map(date => {
       const bounds = buildCalendarWeek(date, guildZone);
@@ -98,9 +103,9 @@ export function installRaidAvailability(app: Express, pool: Pool, authenticated:
 
   app.post(base + "/week", authenticated, async (req, res) => {
     const target = targetId(req);
-    const { revision, timeZone, slots, preferences, clearedPartialSlots = [] } = req.body;
+    const { revision, timeZone, slots, preferences, scope = "dated", clearedPartialSlots = [] } = req.body;
     if (typeof req.query.week !== "string" || typeof timeZone !== "string" ||
-        !Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(slots))
+        !["dated","recurring","restore"].includes(scope) || !Number.isSafeInteger(revision) || revision < 0 || !Array.isArray(slots))
       throw new HttpError(400, "Send the complete week, time zone, selections and revision.");
     const saved = await transaction(pool, async c => {
       if (target !== req.user!.id) await assertRole(c, req.user!.id, true);
@@ -122,39 +127,71 @@ export function installRaidAvailability(app: Express, pool: Pool, authenticated:
           new Set(clearedPartialSlots).size !== clearedPartialSlots.length)
         throw new HttpError(400, "Only partially covered blocks can be cleared this way.");
       const opted = validatePreferences(preferences, view.preferences);
-      const old = new Set(view.slots), cleared = new Set<string>(clearedPartialSlots);
-      // Preserve partially covered blocks when a zone switch changes grid alignment.
-      await c.query("DELETE FROM raid_availability WHERE user_id=$1 AND starts_at=ANY($2::timestamptz[])",
-        [target, quarters([...view.slots.filter(t => !next.has(t)), ...cleared])]);
-      await c.query("INSERT INTO raid_availability(user_id,starts_at) SELECT $1,unnest($2::timestamptz[]) ON CONFLICT DO NOTHING",
-        [target, quarters(slots.filter(t => !old.has(t)))]);
-      for (const p of opted)
-        await c.query(`INSERT INTO raid_week_preferences(user_id,guild_week,raid_sizes) VALUES($1,$2,$3)
-          ON CONFLICT(user_id,guild_week) DO UPDATE SET raid_sizes=excluded.raid_sizes`, [target,p.week,p.sizes]);
-      return { ...view, storedTimeZone: timeZone, revision: revision + 1,
-        slots: view.calendar.slots.map(s => s.start).filter(t => next.has(t)),
-        partialSlots: view.partialSlots.filter(t => !next.has(t) && !cleared.has(t)),
-        preferences: view.preferences.map((p,i) => ({ ...p, sizes: opted[i]!.sizes })) };
+      const {start, end} = view.calendar;
+      const keep = view.partialSlots.filter(t => !next.has(t) && !clearedPartialSlots.includes(t));
+      const retained = await c.query<{starts_at: Date}>(
+        "SELECT starts_at FROM raid_effective_units($1,$2,$3) WHERE starts_at=ANY($4::timestamptz[])",
+        [target, start, end, quarters(keep)]);
+      const units = [...quarters(slots), ...retained.rows.map(row => row.starts_at.toISOString())];
+      await c.query("DELETE FROM raid_availability WHERE user_id=$1 AND starts_at >= $2 AND starts_at < $3",
+        [target, start, end]);
+      const span = "tstzmultirange(tstzrange($2,$3,'[)'))";
+      await c.query(`UPDATE raid_agendas SET dated_hours=dated_hours ${scope === "dated" ? "+" : "-"} ${span} WHERE user_id=$1`,
+        [target, start, end]);
+      if (scope === "dated") {
+        await c.query("INSERT INTO raid_availability SELECT $1,unnest($2::timestamptz[])", [target, units]);
+        for (const [i,p] of opted.entries()) {
+          if (p.week !== view.week && req.body.scope !== undefined && p.sizes.join() === view.preferences[i]!.sizes.join()) continue;
+          await c.query(`INSERT INTO raid_week_preferences(user_id,guild_week,raid_sizes,editor_week) VALUES($1,$2,$3,$4)
+            ON CONFLICT(user_id,guild_week) DO UPDATE SET raid_sizes=excluded.raid_sizes,editor_week=excluded.editor_week`,
+            [target,p.week,p.sizes,view.week]);
+        }
+      } else {
+        if (scope === "recurring") {
+          await c.query("DELETE FROM raid_usual_hours WHERE user_id=$1 AND effective_at >= $2", [target,start]);
+          await c.query(`INSERT INTO raid_usual_hours VALUES ($1,$2,$3,
+            ARRAY(SELECT DISTINCT raid_quarter(t AT TIME ZONE $3) FROM unnest($4::timestamptz[]) t))`, [target,start,timeZone,units]);
+          await c.query("DELETE FROM raid_usual_sizes WHERE user_id=$1 AND guild_week >= $2", [target, view.week]);
+        }
+        for (const [i,p] of opted.entries()) {
+          const changed = p.sizes.join() !== view.preferences[i]!.sizes.join();
+          // A local editor may show the edge of a neighboring guild week.
+          // Preserve its dated preference unless the member edits it.
+          if (p.week !== view.week && (!changed || scope === "restore")) {
+            await c.query("DELETE FROM raid_week_preferences WHERE user_id=$1 AND guild_week=$2 AND editor_week=$3",
+              [target,p.week,view.week]);
+            continue;
+          }
+          await c.query("DELETE FROM raid_week_preferences WHERE user_id=$1 AND guild_week=$2", [target,p.week]);
+          if (scope === "recurring") {
+            await c.query("DELETE FROM raid_usual_sizes WHERE user_id=$1 AND guild_week=$2", [target,p.week]);
+            await c.query("INSERT INTO raid_usual_sizes VALUES($1,$2,$3)", [target,p.week,p.sizes]);
+          }
+        }
+      }
+      return readAgenda(c, target, req.query.week, timeZone);
     });
     res.json(saved);
   });
 
-  app.get(base + "/suggestions", authenticated, async (req, res) => {
+  app.get([base + "/suggestions", base + "/overlap"], authenticated, async (req, res) => {
     const data = await transaction(pool, async c => {
       await c.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
-      if (!(await rosterAccess(c, req.user!.id)))
+      const overlap = req.path.endsWith("/overlap");
+      if (overlap) await assertRole(c, req.user!.id, true);
+      else if (!(await rosterAccess(c, req.user!.id)))
         throw new HttpError(403, "Confirmed membership is required to view raid suggestions.");
       const { week, calendar } = resolveWeek(req.query.week, guildZone);
       const actor = (await c.query("SELECT role FROM users WHERE id=$1", [req.user!.id])).rows[0];
       const members = await c.query<{ user_id: string; character_name: string; sizes: number[]; units: Date[] }>(
-        `SELECT a.user_id, a.character_name, coalesce(p.raid_sizes,ARRAY[10,20,40]) AS sizes,
-          array_agg(v.starts_at) AS units
+        `SELECT a.user_id, min(a.character_name) AS character_name, raid_effective_sizes(a.user_id,$1) AS sizes,
+          ARRAY(SELECT starts_at FROM raid_effective_units(a.user_id,$2,$3)) AS units
          FROM applications a JOIN users u ON u.id=a.user_id
-         JOIN raid_availability v ON v.user_id=a.user_id
-         LEFT JOIN raid_week_preferences p ON p.user_id=a.user_id AND p.guild_week=$1
          WHERE a.status='JOINED' AND (u.email_verified_at IS NOT NULL OR u.activation_exempt)
-           AND v.starts_at >= $2 AND v.starts_at < $3
-         GROUP BY a.user_id, a.character_name, p.raid_sizes`, [week, calendar.start, calendar.end]);
+         GROUP BY a.user_id`, [week, calendar.start, calendar.end]);
+      const filter = req.query.size === undefined ? undefined : Number(req.query.size);
+      if (filter !== undefined && !raidSizes.includes(filter)) throw new HttpError(400, "Invalid raid size.");
+      const attendance = new Map<string,string[]>();
       const names = new Map<string,string>();
       const pools = new Map(raidSizes.map(size => [size, new Map<string,Set<string>>()]));
       for (const member of members.rows) {
@@ -164,8 +201,20 @@ export function installRaidAvailability(app: Express, pool: Pool, authenticated:
           const t = Date.parse(slot.start);
           return units.has(t) && units.has(t + quarter);
         }).map(slot => slot.start));
+        if (overlap && (filter === undefined || member.sizes.includes(filter))) {
+          for (const slot of slots) {
+            const attendees = attendance.get(slot) ?? [];
+            attendees.push(member.character_name);
+            attendance.set(slot, attendees);
+          }
+        }
         for (const size of member.sizes) pools.get(size)!.set(member.user_id, slots);
       }
+      if (overlap) return {week, holidays: weekHolidays(week), calendar: {...calendar,
+        slots: calendar.slots.map(slot => {
+          const names = (attendance.get(slot.start) ?? []).sort();
+          return {...slot, count: names.length, names};
+        })}};
       const now = new Date();
       return { week, raids: raidSizes.map(size => {
         const { best, alternative } = rankWindows(calendar.start, calendar.end, pools.get(size)!, now);

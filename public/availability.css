@@ -10,11 +10,11 @@
 #grid-hint, #selection { font: 0.95rem/1.5 Arial, sans-serif; }
 #selection { min-height: 1.5em; }
 .agenda-scroll { overflow: auto; max-height: 65vh; border: 1px solid #69726c; }
-#agenda { border-spacing: 0; table-layout: fixed; width: 100%; min-width: 45rem; font: .86rem/1.45 Arial, sans-serif; }
-#agenda th, #agenda td { border-right: 1px solid #47504b; border-bottom: 1px solid #47504b; padding: 0; text-align: center; }
-#agenda thead th { position: sticky; top: 0; z-index: 2; background: #26302d; padding: .55rem .25rem; }
-#agenda th:first-child { position: sticky; left: 0; width: 4.4rem; background: #25302e; }
-#agenda thead th:first-child { z-index: 3; }
+:is(#agenda, #overlap-grid) { border-spacing: 0; table-layout: fixed; width: 100%; min-width: 45rem; font: .86rem/1.45 Arial, sans-serif; }
+:is(#agenda, #overlap-grid) th, :is(#agenda, #overlap-grid) td { border-right: 1px solid #47504b; border-bottom: 1px solid #47504b; padding: 0; text-align: center; }
+:is(#agenda, #overlap-grid) thead th { position: sticky; top: 0; z-index: 2; background: #26302d; padding: .55rem .25rem; }
+:is(#agenda, #overlap-grid) th:first-child { position: sticky; left: 0; width: 4.4rem; background: #25302e; }
+:is(#agenda, #overlap-grid) thead th:first-child { z-index: 3; }
 #agenda .slot { display: block; min-height: 32px; width: 100%; border: 0; border-radius: 0; margin: 0; padding: .25rem; line-height: 1.4; background: #141c1c; }
 #agenda .slot[aria-pressed="true"], #range[aria-pressed="true"] { background: #345b46; color: white; }
 #agenda .slot[aria-pressed="mixed"] { background: repeating-linear-gradient(120deg,#345b46,#345b46 4px,#19251e 4px,#19251e 8px); }
@@ -28,3 +28,12 @@
 #raids p { margin: .6rem 0 1rem; }
 #raids strong, #raids small { display:block; }
 @media (max-width: 600px) { #planner .card { padding: 1rem; } .week-navigation strong { order: -1; width: 100%; } }
+
+#overlap summary, th summary { cursor: pointer; }
+#overlap-grid td button { width: 100%; margin: 0; border: 0; border-radius: 0; color: white; }
+#overlap-grid .heat-0 { background: #141c1c; }
+#overlap-grid .heat-1 { background: #243f32; }
+#overlap-grid .heat-2 { background: #30503c; }
+#overlap-grid .heat-3 { background: #386244; }
+#overlap-grid .heat-4 { background: #48784f; }
+.agenda-scroll th details { font-size: .75rem; font-weight: normal; }

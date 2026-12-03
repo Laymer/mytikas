@@ -124,3 +124,11 @@ Coordinate the maintenance window with the active deployment operator. Use the t
 Apply the candidate migrations with the database owner, then apply its runtime grants. The historical 008-to-009 add-on installer is specific to that release. Start the candidate services using the existing deployment configuration. Verify schema readiness, worker health, and access through the non-owner runtime role. With test accounts, save and reopen an agenda, verify the displayed guild reset and confirm that only an admin can open another account’s calendar. Restore ingress and the previous synchronizer state after verification.
 
 Readiness checks match the complete migration set. An image-only rollback after 010 fails that check. Prefer fixing forward. If the operator accepts the recovery point, preserve the upgraded state, restore the verified pre-upgrade snapshot into fresh storage with the corresponding image and grants, verify readiness and account data, and switch traffic back.
+
+## Recurring raid availability (migration 011)
+
+Arrange a maintenance window with the active deployment operator. Follow the backup, isolated restore and writer-quiescence procedure above. Migration 011 adds local-time templates, guild-week size defaults and dated coverage ranges. It seeds the current nonempty local week first, then the earliest upcoming or latest past nonempty week. Existing dated units and guild preferences survive. A recorded guild week with ambiguous empty hours stays empty. Accounts without a seed can save their first usual schedule in the editor.
+
+Run migration 011 as owner, reapply `scripts/runtime-grants.sql`, then start the matched tested web and worker image. Check readiness and sign in under the runtime role. Verify a recurring Thursday appears in the next guild week's admin overlap and member suggestions, a dated cancellation removes it, and restoring the usual schedule brings it back. Confirm an ordinary member cannot open the overlap endpoint. Coordinate traffic reopening with the operator.
+
+For rollback, preserve the upgraded database and coordinate the recovery point with the operator. Restore the verified pre-011 snapshot into fresh storage alongside its matching image and grants. An image-only rollback fails the schema readiness check. Changes made after the snapshot require reconciliation.

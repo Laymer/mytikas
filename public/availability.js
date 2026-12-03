@@ -73,6 +73,68 @@ function toggleCell(button) {
   dirty = true;
   status();
 }
+function dayHeader(data, day) {
+  const date = dateLabel(data.week, day);
+  const th = node("th", headingDate(date));
+  th.scope = "col";
+  const entries = data.holidays[date] || [];
+  if (entries.length) {
+    const details = node("details");
+    details.append(node("summary", entries[0].name + (entries.length > 1 ? " +" + (entries.length - 1) : "")));
+    for (const entry of entries) details.append(node("p", entry.name + " · " + entry.countries.join(", ")));
+    th.append(details);
+  }
+  return th;
+}
+
+let overlapWeek;
+async function drawOverlap(date = overlapWeek) {
+  const query = new URLSearchParams();
+  if (date) query.set("week", date);
+  if ($("#overlap-size").value) query.set("size", $("#overlap-size").value);
+  const data = await api("/api/raid-availability/overlap?" + query);
+  overlapWeek = data.week;
+  $("#overlap-week").textContent = data.week + " – " + dateLabel(data.week, 6) + " · Budapest";
+  const table = $("#overlap-grid");
+  const head = node("thead"), headings = node("tr"), body = node("tbody");
+  headings.append(node("th", "Time"));
+  for (let day = 0; day < 7; day++) headings.append(dayHeader(data, day));
+  head.append(headings);
+  const index = calendarIndex(data.calendar);
+  const peak = Math.max(1, ...data.calendar.slots.map(slot => slot.count));
+  for (const time of [...new Set(data.calendar.slots.map(slot => slot.time))].sort()) {
+    const row = node("tr");
+    row.append(node("th", time));
+    for (let day = 0; day < 7; day++) {
+      const td = node("td");
+      for (const slot of index.get(day + "/" + time) || []) {
+        const button = node("button", String(slot.count), "heat-" + Math.ceil(4 * slot.count / peak));
+        button.type = "button";
+        const detail = dateLabel(data.week, day) + " " + time + " " + slot.offset + " · " +
+          (slot.names.join(", ") || "No members available");
+        button.setAttribute("aria-label", detail);
+        button.title = detail;
+        const inspect = () => { $("#overlap-inspect").textContent = detail; };
+        button.onfocus = button.onclick = inspect;
+        // Focusing a cell can scroll another cell under a stationary mouse.
+        // Keep the focused details until the pointer actually moves.
+        button.onmousemove = event => {
+          if (event.movementX || event.movementY) inspect();
+        };
+        td.append(button);
+      }
+      row.append(td);
+    }
+    body.append(row);
+  }
+  table.replaceChildren(head, body);
+  $("#overlap-inspect").textContent = "Hover, focus or tap a count to see who can attend.";
+}
+$("#overlap").ontoggle = () => { if ($("#overlap").open) run(() => drawOverlap()); };
+$("#overlap-prev").onclick = () => run(() => drawOverlap(dateLabel(overlapWeek, -7)));
+$("#overlap-next").onclick = () => run(() => drawOverlap(dateLabel(overlapWeek, 7)));
+$("#overlap-size").onchange = () => run(() => drawOverlap());
+
 function drawGrid() {
   const thead = $("#agenda thead"), tbody = $("#agenda tbody");
   const header = node("tr"), labels = [];
@@ -80,9 +142,7 @@ function drawGrid() {
   for (let day = 0; day < 7; day++) {
     const label = headingDate(dateLabel(week.week, day));
     labels.push(label);
-    const th = node("th", label);
-    th.scope = "col";
-    header.append(th);
+    header.append(dayHeader(week, day));
   }
   thead.replaceChildren(header);
   tbody.replaceChildren();
@@ -153,6 +213,9 @@ function display(data, account, zoneChanged = false) {
   const zones = new Set([week.timeZone, browserZone, "UTC", ...Intl.supportedValuesOf("timeZone")]);
   $("#zone").replaceChildren(...[...zones].sort().map(zone => new Option(zone, zone)));
   $("#zone").value = week.timeZone;
+  $("#source").textContent = {dated: "This week includes a dated exception.", usual: "Showing your usual schedule.", empty: "No usual schedule for this week."}[week.source];
+  $("#restore").hidden = week.source !== "dated";
+  $("#scope").value = "recurring";
   drawGrid();
   drawPreferences();
   status();
@@ -260,15 +323,18 @@ $("#next").onclick = () => replaceDraft(() => load(target, dateLabel(week.week, 
 $("#zone").onchange = () => replaceDraft(() => load(target, week.week, $("#zone").value, true));
 $("#reload").onclick = () => replaceDraft(() => load(target, week.week));
 $("#guild-week").onchange = () => run(showRaids);
-$("#save").onclick = () => run(async () => {
+async function saveWeek(scope) {
   const data = await api(endpoint(target, week.week, week.timeZone), {
-    timeZone: week.timeZone, revision: week.revision, slots: [...selected], preferences,
+    scope, timeZone: week.timeZone, revision: week.revision, slots: [...selected], preferences,
     clearedPartialSlots: week.partialSlots.filter(start => !selected.has(start) && !partial.has(start))
   });
   display(data, target);
   status("Availability saved.");
   await showRaids();
-});
+  if ($("#overlap").open) await drawOverlap();
+}
+$("#save").onclick = () => run(() => saveWeek($("#scope").value));
+$("#restore").onclick = () => replaceDraft(() => saveWeek("restore"));
 $("#copy").onclick = () => run(async () => {
   if ((selected.size || partial.size) && !confirm("Replace this week’s selected hours with last week’s hours?")) return;
   const previous = await api(endpoint(target, dateLabel(week.week, -7), week.timeZone));
@@ -310,6 +376,7 @@ await run(async () => {
   me = await api("/api/auth/me");
   rosterNavigation(me);
   if (!me.user) { $("#signin").hidden = false; return; }
+  $("#overlap").hidden = me.user.role !== "ADMIN";
   $("#admin-picker").hidden = me.user.role !== "ADMIN";
   await load(me.user);
 });

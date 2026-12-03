@@ -36,3 +36,5 @@ GRANT USAGE ON SEQUENCE addon_submissions_id_seq TO :"runtime_role";
 -- Weekly raid agendas are initialized on the first save.
 GRANT SELECT, INSERT, UPDATE ON raid_agendas, raid_week_preferences TO :"runtime_role";
 GRANT SELECT, INSERT, DELETE ON raid_availability TO :"runtime_role";
+GRANT SELECT, INSERT, DELETE ON raid_usual_hours, raid_usual_sizes TO :"runtime_role";
+GRANT DELETE ON raid_week_preferences TO :"runtime_role";
