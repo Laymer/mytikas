@@ -216,13 +216,13 @@ export function installRaidAvailability(app: Express, pool: Pool, authenticated:
           return {...slot, count: names.length, names};
         })}};
       const now = new Date();
-      return { week, raids: raidSizes.map(size => {
-        const { best, alternative } = rankWindows(calendar.start, calendar.end, pools.get(size)!, now);
-        const serialize = (window: typeof best) => window && ({
+      return { week, calendar, raids: raidSizes.map(size => {
+        const ranked = rankWindows(calendar.start, calendar.end, pools.get(size)!, now);
+        const windows = ranked.windows.map(window => ({
           start: window.start, end: window.end, count: window.count,
           ...(actor.role === "ADMIN" ? { attendees: window.userIds.map(id => names.get(id)!).sort() } : {}),
-        });
-        return { size, best: serialize(best), alternative: serialize(alternative) };
+        }));
+        return { size, counts: ranked.counts, windows, best: windows[0] ?? null, alternative: windows[1] ?? null };
       }) };
     });
     res.json(data);

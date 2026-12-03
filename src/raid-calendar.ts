@@ -83,6 +83,7 @@ export function rankWindows(weekStart: string, weekEnd: string, players: Readonl
   const start = Date.parse(weekStart);
   const end = Date.parse(weekEnd);
   const earliest = now.getTime() < end ? Math.max(start, now.getTime()) : start;
+  const counts = Array<number>(Math.ceil((end - start) / HALF_HOUR)).fill(0);
   const attendance = new Map<number, string[]>();
   for (const [userId, slots] of players) {
     const instants = [...slots].map(slot => Date.parse(slot)).sort((a, b) => a - b);
@@ -94,9 +95,12 @@ export function rankWindows(weekStart: string, weekEnd: string, players: Readonl
       while (i < instants.length && instants[i]! <= until) {
         until = instants[i++]! + HALF_HOUR;
       }
-      const firstIndex = Math.ceil((Math.max(first, earliest) - start) / HALF_HOUR);
-      const lastStart = Math.min(until, end) - TWO_HOURS;
-      for (let t = start + firstIndex * HALF_HOUR; t <= lastStart; t += HALF_HOUR) {
+      const firstIndex = Math.max(0, Math.ceil((first - start) / HALF_HOUR));
+      const limit = Math.min(until, end);
+      for (let index = firstIndex; start + (index + 1) * HALF_HOUR <= limit; index++) {
+        const t = start + index * HALF_HOUR;
+        counts[index] = counts[index]! + 1;
+        if (t < earliest || t + TWO_HOURS > limit) continue;
         const available = attendance.get(t);
         if (available) available.push(userId);
         else attendance.set(t, [userId]);
@@ -104,12 +108,17 @@ export function rankWindows(weekStart: string, weekEnd: string, players: Readonl
     }
   }
   const ranked = [...attendance].sort(([a, aUsers], [b, bUsers]) => bUsers.length - aUsers.length || a - b);
-  const best = ranked[0];
-  const alternative = best && ranked.find(([startTime]) => Math.abs(startTime - best[0]) >= TWO_HOURS);
-  function result(entry: [number, string[]] | undefined): RaidWindow | null {
-    if (!entry) return null;
-    const [startTime, userIds] = entry;
-    return {start: new Date(startTime).toISOString(), end: new Date(startTime + TWO_HOURS).toISOString(), count: userIds.length, userIds};
+  const selected: [number, string[]][] = [];
+  for (const candidate of ranked) {
+    if (selected.every(([startTime]) => Math.abs(candidate[0] - startTime) >= TWO_HOURS)) {
+      selected.push(candidate);
+      if (selected.length === 3) break;
+    }
   }
-  return {best: result(best), alternative: result(alternative)};
+  const windows: RaidWindow[] = selected.map(([startTime, userIds]) => ({
+    start: new Date(startTime).toISOString(),
+    end: new Date(startTime + TWO_HOURS).toISOString(),
+    count: userIds.length, userIds,
+  }));
+  return {windows, counts, best: windows[0] ?? null, alternative: windows[1] ?? null};
 }

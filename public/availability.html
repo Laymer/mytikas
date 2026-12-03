@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/application.css">
   <link rel="stylesheet" href="/availability.css">
+  <link rel="stylesheet" href="/ranked-calendar.css">
 </head>
 <body>
   <a class="skip" href="#workspace">Skip to content</a>
@@ -21,6 +22,17 @@
     <p id="signin" hidden><a href="/account.html">Sign in</a> to open your weekly agenda.</p>
     <fieldset id="planner" hidden>
       <legend class="visually-hidden">Weekly raid planner</legend>
+      <section id="suggestions" class="card" aria-labelledby="suggestions-heading" hidden>
+        <div class="suggestion-header">
+          <div><h2 id="suggestions-heading">Suggested raid times</h2><p>Ranked by how many members can attend the full two hours.</p></div>
+          <div class="suggestion-filters">
+            <label>Guild week <select id="guild-week"></select></label>
+            <label>Raid size <select id="suggestion-size"><option value="10">10 players</option><option value="20">20 players</option><option value="40">40 players</option></select></label>
+          </div>
+        </div>
+        <div id="raids"></div>
+        <div id="ranked-calendar"></div>
+      </section>
       <details class="card" id="overlap" hidden><summary>Overlap</summary>
         <div class="week-navigation"><button id="overlap-prev" type="button">Previous guild week</button><strong id="overlap-week"></strong><button id="overlap-next" type="button">Next guild week</button></div>
         <label>Raid size <select id="overlap-size"><option value="">All eligible members</option><option value="10">10 players</option><option value="20">20 players</option><option value="40">40 players</option></select></label>
@@ -49,7 +61,6 @@
         <div id="preferences"></div>
         <div class="planner-controls"><label>Save for <select id="scope"><option value="recurring">This and following weeks</option><option value="dated">This week only</option></select></label><button id="save" type="button">Save availability</button><button id="reload" type="button">Reload week</button><button type="button" id="restore" hidden>Restore usual schedule</button></div>
       </section>
-      <section id="suggestions" class="card" hidden><h2>Suggested raid times</h2><p>Each count includes confirmed members who chose that raid size and can attend the full two hours.</p><label for="guild-week">Guild week · Wednesday reset in Europe/Budapest</label><select id="guild-week"></select><div id="raids"></div></section>
     </fieldset>
     <noscript>Enable JavaScript to manage your raid availability.</noscript>
   </main>

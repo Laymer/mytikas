@@ -62,11 +62,13 @@ your normal application login.
 
 ## Plan a raid week
 
-Open **Raid Availability** after signing in. Check the displayed time zone, choose a week, and mark the half hours when you can play. Each Wednesday–Tuesday calendar starts blank. Use **Copy previous week** for a similar schedule, adjust it, then save. Changing the time zone displays your saved availability at the corresponding local times.
+Open **Raid Availability** after signing in. Check the displayed time zone, choose a week, and mark the half hours when you can play. Save **This and following weeks** for your usual hours. Choose **This week only** for a dated exception. Changing the time zone displays your saved availability at the corresponding local times.
 
 Choose the raid sizes you would play. All three sizes start selected. The guild resets on Wednesday at midnight in Budapest, which can be Tuesday evening in North America. Check the guild-week dates when setting preferences near the reset.
 
-Confirmed guild members can see the best two-hour window and a nonoverlapping alternative for each size. Each player must be available for the whole window to count. A shortfall shows how many more players the raid needs. If only one window qualifies, only that time appears. Admins can see attendee names and edit a player's agenda.
+For confirmed guild members, **Suggested raid times** appears above the editor. Choose a raid size to see the first choice and up to two non-overlapping alternatives. The times are ranked by how many players can attend the full two hours. Earlier starts win ties.
+
+Hover, focus, or tap a ranked time to highlight its full window on the read-only Budapest calendar. Inspect a half-hour cell for its own headcount. Use the arrow keys to move between cells. Admins can also see attendee names and edit a player's agenda.
 
 ## Review applications as staff
 

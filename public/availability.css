@@ -23,10 +23,26 @@
 #agenda td.empty { background: repeating-linear-gradient(45deg,#1b201e,#1b201e 3px,#38403c 3px,#38403c 5px); color: white; }
 #preferences fieldset { border: 1px solid #59645d; margin: .75rem 0; padding: .65rem 1rem; }
 #preferences label { display: inline-flex; align-items: center; gap: .4rem; margin: .4rem .9rem .4rem 0; }
-#raids { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,14.5rem),1fr)); }
-#raids section { border-top: 1px solid #65706a; }
-#raids p { margin: .6rem 0 1rem; }
-#raids strong, #raids small { display:block; }
+#suggestions { border-top: 3px solid var(--gold); }
+.suggestion-header, .suggestion-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.suggestion-header { justify-content: space-between; gap: 1.25rem; }
+.suggestion-header h2 { margin-bottom: .35rem; }
+.suggestion-header p, #raids small, .choice-zone { font: .85rem/1.5 Arial, sans-serif; color: #b6beba; }
+.suggestion-header p, .suggestion-filters label { margin: 0; }
+.suggestion-filters select { margin-top: .25rem; padding: .5rem; }
+.raid-choices { padding: 0; margin: 1.25rem 0; list-style: none; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: .75rem; }
+#raids .raid-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left;
+  height: 100%; width: 100%; padding: 1rem; margin: 0; color: var(--text); background: #182022;
+  border: 1px solid #53605c; white-space: normal; text-transform: none; letter-spacing: normal; }
+#raids li:first-child .raid-choice { background: #262820; border-top: 3px solid var(--gold); }
+#raids li.is-active .raid-choice, #raids .raid-choice:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.choice-rank { color: var(--gold); font: bold .8rem/1.4 Arial,sans-serif; }
+.choice-date { margin-top: .6rem; font-size: 1rem; }
+.choice-time { font: 1.65rem/1.25 Georgia,serif; font-variant-numeric: tabular-nums; }
+.choice-count { margin-top: .75rem; font: bold .95rem/1.5 Arial,sans-serif; color: #c4dfcd; }
+#raids small { display: block; margin-top: .45rem; overflow-wrap: anywhere; }
+#raids .choice-names { color: var(--text); }
 @media (max-width: 600px) { #planner .card { padding: 1rem; } .week-navigation strong { order: -1; width: 100%; } }
 
 #overlap summary, th summary { cursor: pointer; }
@@ -37,3 +53,17 @@
 #overlap-grid .heat-3 { background: #386244; }
 #overlap-grid .heat-4 { background: #48784f; }
 .agenda-scroll th details { font-size: .75rem; font-weight: normal; }
+
+#owner { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .suggestion-filters { display: grid; width: 100%; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .suggestion-filters select { width: 100%; min-width: 0; }
+  .raid-choices { gap: .45rem; }
+  #raids .raid-choice { display: grid; grid-template-columns: 1fr auto; column-gap: .4rem; padding: .65rem .8rem; }
+  .choice-rank { grid-column: 1; }
+  .choice-date { grid-column: 2; grid-row: 1; margin: 0; }
+  .choice-time { grid-column: 1 / -1; }
+  .choice-zone { grid-column: 1 / -1; }
+  .choice-count { grid-column: 1 / -1; margin-top: .2rem; }
+  #raids small { grid-column: 1 / -1; margin-top: .15rem; }
+}

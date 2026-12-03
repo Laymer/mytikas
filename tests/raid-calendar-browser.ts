@@ -26,6 +26,18 @@ export async function checkCalendarEdges(page: Page) {
     await expect(planner).toBeEnabled();
   }
 
+  // The suggestions calendar follows Budapest's clock, including missing and
+  // repeated half hours. Focus moves in real time through the autumn fold.
+  const rankedSlots = page.locator("#ranked-calendar .rank-slot");
+  await openWeek("2026-03-25", "Europe/Budapest");
+  await expect(rankedSlots).toHaveCount(334);
+  await openWeek("2026-10-21", "Europe/Budapest");
+  await expect(rankedSlots).toHaveCount(338);
+  const instant = (start: string) => page.locator(`#ranked-calendar .rank-slot[data-start="${start}"]`);
+  await instant("2026-10-25T00:30:00.000Z").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(instant("2026-10-25T01:00:00.000Z")).toBeFocused();
+
   await openWeek("2026-02-25", "America/New_York");
   await cell(4,"02:30").click();
   await cell(4,"03:00").click();
