@@ -4,6 +4,12 @@
 
 The [production rollout and acceptance runbook](PRODUCTION-ROLLOUT.md) is the current operational reference. Public Pages/HTTPS and the application tunnel are already cut over; administrators already exist. Production remains pre-004; email activation/rosters require a staged migration and private mail setup. Earlier claims below about pending DNS/Pages, unavailable Docker, missing administrators or unimplemented recovery are historical and superseded. Live mail, reviewed rules/private webhook, actual-backup restore proof, separate-network/device checks and operator acceptance remain open. Do not announce recruitment or tag an accepted release yet.
 
+## P18 — Evidence-based QA reinforcement
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| P18.0 — Establish the baseline | Verified locally | [Baseline at PR #34](testing/QA-BASELINE.md) records independent backend attempts, local and CI coverage, PR/main timings, contract assertions, external acceptance and the eight planning findings. |
+
 ## Historical implementation records (superseded where noted)
 
 
