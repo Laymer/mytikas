@@ -1,8 +1,8 @@
-# Mytikas Wave rules for review
+# Mytikas Wave racing rules
 
-P18.5 decision Q6. These proposals describe the multiplayer game at upstream revision `21dddff`. Each row is pending owner confirmation. The existing scenarios cover some boundaries. The proposed model and new assertions will use the confirmed rules.
+Laymer approved rules 1–8 on 4 December 2026 in decision Q6 for P18.5. The reviewed draft was commit `848b218`, based on upstream `21dddff`. The table specifies the rules for the multiplayer model and its acceptance tests.
 
-| Rule | Proposed player-visible behavior |
+| Rule | Player-visible behavior |
 | --- | --- |
 | 1. Entry and capacity | An activated or activation-exempt account with a joined guild application can play. A rider can occupy one room. Only lobbies accept new riders, up to eight seats including the host. A new rider starts unready. |
 | 2. Host and readiness | The creator hosts. If the host leaves, the first remaining rider in room order becomes host. The last departure removes the room. Starting requires the host, at least two riders, and every rider connected and ready. |
