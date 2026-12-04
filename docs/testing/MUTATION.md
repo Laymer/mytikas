@@ -35,4 +35,15 @@ The full trial took 35 minutes 15 seconds. The dry run took about 140 seconds an
 | `racing/assets/course.js` | 155 | 98 | 3 | 10 |
 | `racing/rooms.js` | 126 | 38 | 19 | 1 |
 
-PR #40 changed the room simulation cutoff. Establishing a racing baseline still requires a full trial on the corrected sources with the model properties, followed by review of individual survivors. Advisory promotion also requires eligible hosted runs.
+PR #40 changed the room simulation cutoff. The corrected trial below includes the model properties. Establishing a racing baseline still requires review of individual survivors. Advisory promotion also requires eligible hosted runs.
+
+## Racing measurement after the cutoff fix
+
+The clean run took 27 minutes 32 seconds and enumerated 462 mutants. All planned IDs, both racing sources and all five reported test files matched the integrated branch. The local run used Node 24, seed 1 and 12 Stryker workers. Report SHA-256 `da76987f79c5363b2100d3cdfe2a1a07ec0eb95f0d0ed5b6ac9fc09999dc4332`.
+
+| Module | Killed | Survived | Timed out | Uncovered | Compile-rejected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `racing/assets/course.js` | 159 | 104 | 3 | 0 | 0 |
+| `racing/rooms.js` | 177 | 12 | 7 | 0 | 0 |
+
+[Survivors by source location and replacement](mutation-triage-racing.md). Baseline approval and survivor decisions are pending. To reproduce the measurement from this branch after `npm ci`, run `env -u MUTATION_MODULES -u MUTATION_CACHE_KEY -u RACING_COVERAGE FC_SEED=1 ./node_modules/.bin/stryker run stryker.racing.config.mjs --concurrency 12`.
