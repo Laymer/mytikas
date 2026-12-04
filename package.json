@@ -57,7 +57,8 @@
     "test:machine": "node tests/machine.mjs && node tests/machine-engine.mjs && node tests/machine-bootstrap.mjs",
     "test:machine:container": "node tests/machine-container.mjs",
     "test:activation": "node --import tsx tests/activation-rosters.ts",
-    "test:roster:browser": "node --import tsx tests/roster-browser.ts"
+    "test:roster:browser": "node --import tsx tests/roster-browser.ts",
+    "test:security": "node --import tsx --test tests/security/*.test.ts"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
