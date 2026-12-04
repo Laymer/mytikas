@@ -101,7 +101,7 @@ services:
       runtime-grants:
         condition: service_completed_successfully
   tunnel:
-    image: cloudflare/cloudflared:2026.10.7
+    image: cloudflare/cloudflared:2026.11.2
     user: "${PUBLIC_UID:?Run public init}:${PUBLIC_GID:?Run public init}"
     network_mode: service:app
     command: [tunnel, --no-autoupdate, run, --token-file, /run/secrets/tunnel_token]
