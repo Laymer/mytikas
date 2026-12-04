@@ -1,6 +1,6 @@
 # Racing mutation survivor review
 
-These IDs are specific to the corrected five-suite run in [the measurement record](MUTATION.md). Line numbers refer to the merged racing sources at `98451f8`. Each listed survivor still needs a regression test, a documented equivalence argument or an owner decision on the risk. Timeouts and uncovered mutations have separate counts in the measurement record.
+These IDs are specific to the corrected five-suite run in [the measurement record](MUTATION.md). Line numbers refer to the merged racing sources at `98451f8`. On 2026-12-04 the owner accepted the recorded survivor risks for advisory bootstrap, with regression tests or documented equivalence to be addressed in follow-up. Timeouts and uncovered mutations have separate counts in the measurement record.
 
 ## `racing/assets/course.js`
 
@@ -127,3 +127,11 @@ These IDs are specific to the corrected five-suite run in [the measurement recor
 | 357 | 67:32–69:6 | BlockStatement | ` {} ` |
 | 374 | 78:11–78:34 | ConditionalExpression | ` true ` |
 | 382 | 79:11–79:29 | ConditionalExpression | ` false ` |
+
+## Reliability-integrated refresh
+
+The 104 course and 12 room survivor rows above remain the original evidence. The refreshed report found 96 course and 12 room survivors, 10 uncovered and eight timeouts. Each listed risk remains tracked until a regression test or justified equivalence closes it. The room survivor IDs are unchanged. For the course, IDs 169–178 became uncovered; ID 75 is a new survivor. The covered/uncovered status is observational browser and Node coverage and does not earn kill credit.
+
+Additional survivor 75 at 68:37 (ArithmeticOperator) replaces the expression with `(z - g.z) / g.nz`. Track this alongside the original risks.
+
+Uncovered IDs from the refresh: 169, 170, 171, 172, 173, 174, 175, 176, 177, 178.

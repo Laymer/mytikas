@@ -1,10 +1,10 @@
 # Mutation comparison
 
-P18.3 is in draft. The approved PR policy runs a TypeScript mutation comparison on affected modules and a scenario preflight for affected racing modules. Full comparisons run nightly or by manual dispatch. The racing preflight instruments the source and executes the five mapped suites for simulation, model properties, access, protocol and Chromium. It records their pass/fail results without assigning a mutation score.
+P18.3 introduces an advisory comparison. The approved PR policy runs a TypeScript mutation comparison on affected modules and a scenario preflight for affected racing modules. Full comparisons run nightly or by manual dispatch. The racing preflight instruments the source and executes the five mapped suites for simulation, model properties, access, protocol and Chromium. It records their pass/fail results without assigning a mutation score.
 
 A full comparison requires a clean checkout, exact head and base commits, all planned mutant IDs per module, identical reported source bytes and the configured test files. The score is the count classified by Stryker as killed divided by the combined killed, survived, uncovered and timed-out counts. Compile rejections are separate. Both proposed and immutable base floors are checked. Local PR-sized results are cached by configuration, targets, input trees and runtime. Full runs always use clean results.
 
-The first full five-module TypeScript trial enumerated 539 mutants. The reinforced test population caught 70 of the initial 86 surviving replacements in independent single-site replays. The run after the calendar and cache decisions reported 383 killed, 17 survivors, 21 timeouts, one uncovered and 117 compile rejections. An additional Armory truncation case reaches the uncovered site. The final TypeScript measurement is recorded below. Independent baselines still require survivor review. The runner reports a missing baseline as a failure. [TypeScript survivor decisions and witnesses](mutation-triage-ts.md)
+The first full five-module TypeScript trial enumerated 539 mutants. The reinforced test population caught 70 of the initial 86 surviving replacements in independent single-site replays. The run after the calendar and cache decisions reported 383 killed, 17 survivors, 21 timeouts, one uncovered and 117 compile rejections. An additional Armory truncation case reaches the uncovered site. The final TypeScript measurement is recorded below. The independent floors are initialized from the reliability-integrated trial below, with owner-approved survivor follow-up. The runner reports a missing baseline as a failure. [TypeScript survivor decisions and witnesses](mutation-triage-ts.md)
 
 ## Final TypeScript measurement
 
@@ -35,7 +35,7 @@ The full trial took 35 minutes 15 seconds. The dry run took about 140 seconds an
 | `racing/assets/course.js` | 155 | 98 | 3 | 10 |
 | `racing/rooms.js` | 126 | 38 | 19 | 1 |
 
-PR #40 changed the room simulation cutoff. The corrected trial below includes the model properties. Establishing a racing baseline still requires review of individual survivors. Advisory promotion also requires eligible hosted runs.
+PR #40 changed the room simulation cutoff. The corrected trial below includes the model properties. The owner approved initial advisory floors with each documented survivor retained for follow-up. Advisory promotion also requires eligible hosted runs.
 
 ## Racing measurement after the cutoff fix
 
@@ -46,4 +46,23 @@ The clean run took 27 minutes 32 seconds and enumerated 462 mutants. All planned
 | `racing/assets/course.js` | 159 | 104 | 3 | 0 | 0 |
 | `racing/rooms.js` | 177 | 12 | 7 | 0 | 0 |
 
-[Survivors by source location and replacement](mutation-triage-racing.md). Baseline approval and survivor decisions are pending. To reproduce the measurement from this branch after `npm ci`, run `env -u MUTATION_MODULES -u MUTATION_CACHE_KEY -u RACING_COVERAGE FC_SEED=1 ./node_modules/.bin/stryker run stryker.racing.config.mjs --concurrency 12`.
+[Survivors by source location and replacement](mutation-triage-racing.md). This earlier trial retains the original survivor ledger. To reproduce the measurement from this branch after `npm ci`, run `env -u MUTATION_MODULES -u MUTATION_CACHE_KEY -u RACING_COVERAGE FC_SEED=1 ./node_modules/.bin/stryker run stryker.racing.config.mjs --concurrency 12`.
+## Reliability-integrated bootstrap measurement
+
+The owner approved establishing advisory floors and retaining the documented survivor risks for follow-up on 2026-12-04. The clean refresh at `1fa7b3d` includes #43's 24 isolated scenarios with the TAP adapter importing their Node test registrations directly. TypeScript used 8 workers and took 11 minutes 24 seconds; racing used 12 workers and took 26 minutes 12 seconds. The 539 and 462 planned mutant IDs, all seven product files and the 12 and five test sources matched the reports. The later dependency-only merges #48 and #49 change the installed mail, hashing and browser packages; their required checks passed and this PR reruns the comparison/preflight using those packages.
+
+Report SHA-256 values: TypeScript `533368e4f72bb43092f78e6d3bfd712ea335b4c773bf6c0b13263d3ff76ae79e`; racing `3e55b737588721e8fe4a7994d24eb802087a7183e4e91e346241967ce6818dda`.
+
+| Module | Killed | Survived | Timed out | Uncovered | Compile-rejected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `src/armory.ts` | 119 | 1 | 1 | 0 | 27 |
+| `src/raid-calendar.ts` | 127 | 10 | 15 | 0 | 37 |
+| `src/discord-delay.ts` | 6 | 0 | 0 | 0 | 2 |
+| `src/raid-holidays.ts` | 41 | 5 | 5 | 0 | 21 |
+| `src/validation.ts` | 91 | 1 | 0 | 0 | 30 |
+| `racing/assets/course.js` | 159 | 96 | 1 | 10 | 0 |
+| `racing/rooms.js` | 177 | 12 | 7 | 0 | 0 |
+
+The [initial baseline](mutation-baseline.json) records these counts as seven independent fractions. Existing product coverage floors remain enforceable. The TypeScript survivor IDs matched the earlier measured set exactly; both racing kill counts matched the earlier corrected trial. The renewed course result changed some surviving mutations to uncovered and identified one additional surviving replacement. See the [racing follow-up](mutation-triage-racing.md). No claim of complete survivor remediation or required-check promotion is made.
+
+The reliability seed helper now selects all measured modules when changed and participates in the cache input. Removing its selection mapping failed the named fixture. The combined 28 integrity/mutation fixtures passed five consecutive runs in 3.67–3.71 seconds. Type checks and the npm audit passed after the latest dependency merges.

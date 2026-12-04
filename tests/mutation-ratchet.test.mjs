@@ -101,4 +101,5 @@ test('a change to a mapped test selects its modules even without a source change
     assert.deepEqual(selectModules([file]), ['racing/rooms.js', 'racing/assets/course.js'], file);
   assert.deepEqual(selectModules(['README.md']), []);
   assert.deepEqual(selectModules(['tests/harness.ts']), Object.keys(mutationScope));
+  assert.deepEqual(selectModules(['qa/reliability/seed.ts']), Object.keys(mutationScope));
 });

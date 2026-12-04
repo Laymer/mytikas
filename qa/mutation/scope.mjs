@@ -14,7 +14,7 @@ export const mutationScope = {
 export function selectModules(changed) {
   const modules = Object.keys(mutationScope);
   if (changed.some(path => path === 'docs/testing/mutation-baseline.json' ||
-      path.startsWith('qa/mutation/') || path.startsWith('stryker.') || path.startsWith('tsconfig') ||
+      path.startsWith('qa/mutation/') || path.startsWith('qa/reliability/') || path.startsWith('stryker.') || path.startsWith('tsconfig') ||
       path === 'package.json' || path === 'package-lock.json' || path === 'tests/harness.ts' ||
       path.startsWith('tests/fixtures/') || path === 'tests/unit/fc-setup.ts')) return modules;
   return modules.filter(path => changed.includes(path) || mutationScope[path]?.tests.some(test => changed.includes(test)));
