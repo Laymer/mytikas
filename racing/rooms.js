@@ -77,26 +77,29 @@ export class Fleet {
       const start = /** @type {number} */ (r.start);
       if (r.phase === "countdown" && now >= start) r.phase = "race";
       if (r.phase !== "race") continue;
-      const limit = Math.min(
+      let limit = Math.min(
         now,
         start + 600000,
         (r.first ?? Infinity) + 90000,
       );
-      while ((r.tick + 1) * stepTime * 1000 <= limit - start) {
+      let remaining = r.riders.filter((p) => !p.retired && !p.state.finished).length;
+      while (remaining > 0 && (r.tick + 1) * stepTime * 1000 <= limit - start) {
         const t = ++r.tick * stepTime;
         for (const p of r.riders)
           if (!p.retired && !p.state.finished) {
             step(p.state, p.input, t, r.seed);
             if (p.state.finished) {
+              remaining--;
               p.time = t;
               r.first ??= start + t * 1000;
+              limit = Math.min(limit, r.first + 90000);
             }
           }
       }
       if (
         now >= start + 600000 ||
         now >= (r.first ?? Infinity) + 90000 ||
-        r.riders.every((p) => p.retired || p.state.finished)
+        remaining === 0
       ) {
         r.phase = "results";
         r.riders.sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
