@@ -8,7 +8,7 @@ Each case creates its own authenticated clients and application fixtures. One [e
 
 A first randomized run at seed 1 passed 23 of 24. The duplicate-identity scenario created Alice with the helper's generated address while its assertion submitted the explicit original address. Its 201 response identified a missing duplicate in the fixture. The corrected setup explicitly registers `alice@example.test`. The original assertion passed when run alone on the corrected source. Two already-running suites at seeds 1 and 2 also saw that earlier fixture failure.
 
-At this checkpoint the independent sweep passed cases 1–3 and 5–11, plus a separate corrected run of case 4. The running evidence jobs record each additional result separately. Use the same Node command with a single exact test name, or run the entire suite with a seed.
+All 24 cases passed independently on the corrected fixtures. All 24 then passed at each of the 20 consecutive randomized seeds 3 through 22. In a separate checkout, changing the expected health response from 200 to 201 and the expected signup role from USER to ADMIN produced two named failures in the same JUnit XML run.
 
 ```sh
 node --import tsx --test --test-name-pattern='^unique normalized email and character identities roll back conflicting registrations$' tests/run.ts
@@ -26,4 +26,4 @@ The registry is currently empty. A quarantine entry identifies its named test, s
 
 Three reporter/registry fixtures passed five consecutive runs. Allowing an entry at its expiry instead of expiring it failed the boundary test (0.32 s). Ignoring the seed failed replay validation (0.28 s). Stopping after the first broken file failed the JUnit population check (0.68 s). Removing protection of qa/reliability failed the trusted-guard fixture (0.53 s).
 
-This is a partial P18.6 migration. The other backend scenario files, the remaining condition waits and complete randomized evidence must be verified before closing the milestone.
+This is a partial P18.6 migration. The other backend scenario files, the remaining condition waits and their randomized evidence must be verified before closing the milestone.
