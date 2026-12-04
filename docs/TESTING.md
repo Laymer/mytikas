@@ -98,3 +98,11 @@ Run `node --test tests/test-integrity-approval.test.mjs` after applying each cha
 | Omit the live head comparison | A stale review passed without the expected refusal. |
 
 Hosted advisory results, the first independent human review and owner promotion approval are pending.
+
+## Discord delivery deferrals
+
+Q2 applies the one-hour maximum to newly scheduled HTTP 429 retries and successful responses reporting zero remaining quota. The owner approved this correction after the P18.0 baseline. On branch `fix/p18-discord-delay-cap`, regression commit `bb9d1fc` precedes the policy change. The upstream planning base was `83e1874` and the local P18.1 prerequisite was `b06b401`.
+
+`node --import tsx --test --test-reporter=tap tests/discord-delay.ts` creates an isolated PostgreSQL database and a loopback HTTP responder. Each test queues two jobs, processes one response and checks the claimed job, the singleton pause and the other job's deadline against the database's clock. The 429 fixture supplies a 30-second header and an 86,400-second body. The successful fixture supplies zero remaining quota and an 86,400-second reset. Before correction, both tests failed their deadline assertions: each of the three timestamps was 86,400 seconds ahead. The failing run took 3.58 seconds. With the new policy, both passed in five consecutive runs (3.84, 3.70, 3.64, 3.37 and 3.42 seconds). Both fixtures use fixed input and reached the corresponding response path. This regression has a separate advisory CI job.
+
+Deploy the updated worker to apply the cap to new scheduling decisions. Existing stored deadlines retain their timestamps. Each newly received hint can defer work again. The email schedule remains independent. Rollback restores the previous worker behavior for later responses. No schema or data migration is required.
