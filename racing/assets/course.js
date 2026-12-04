@@ -1,4 +1,6 @@
 // Coordinates are metres east and north of the harbor starting line.
+/** @typedef {[number, number]} CoursePoint */
+/** @type {CoursePoint[]} */
 export const course = [
   [0, 0],
   [0, 70],
@@ -12,7 +14,9 @@ export const course = [
 ];
 export const stepTime = 1 / 30;
 export const neutral = { throttle: 0, brake: 0, steer: 0 };
+/** @param {number} x @param {number} a @param {number} b */
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+/** @param {number} x @param {number} z @param {number} t @param {number} seed */
 export function wave(x, z, t, seed) {
   const exposed = clamp((x - 45) / 85, 0, 1);
   return (
@@ -21,6 +25,7 @@ export function wave(x, z, t, seed) {
       Math.sin(0.13 * z - 0.09 * x - 1.6 * t + seed * 0.7)
   );
 }
+/** @param {[number, number]} from @param {[number, number]} to @param {number} part @param {number} width */
 function gate(from, to, part, width, side = 0) {
   const dx = to[0] - from[0],
     dz = to[1] - from[1],
@@ -35,10 +40,10 @@ function gate(from, to, part, width, side = 0) {
   };
 }
 export const checkpoints = course.map((p, i) =>
-  gate(course[(i + course.length - 1) % course.length], p, 1, 18),
+  gate(/** @type {CoursePoint} */ (course[(i + course.length - 1) % course.length]), p, 1, 18),
 );
 export const buoys = course.map((p, i) =>
-  gate(p, course[(i + 1) % course.length], 0.5, 18, i % 2 ? 1 : -1),
+  gate(p, /** @type {CoursePoint} */ (course[(i + 1) % course.length]), 0.5, 18, i % 2 ? 1 : -1),
 );
 export function spawn(slot = 0) {
   return {
@@ -58,6 +63,7 @@ export function spawn(slot = 0) {
     finished: false,
   };
 }
+/** @param {ReturnType<typeof gate>} g @param {number} x @param {number} z @param {ReturnType<typeof spawn>} s */
 function crossing(g, x, z, s) {
   const before = (x - g.x) * g.nx + (z - g.z) * g.nz,
     after = (s.x - g.x) * g.nx + (s.z - g.z) * g.nz;
@@ -65,6 +71,7 @@ function crossing(g, x, z, s) {
   const f = -before / (after - before);
   return (x + f * (s.x - x) - g.x) * g.nz - (z + f * (s.z - z) - g.z) * g.nx;
 }
+/** @param {ReturnType<typeof spawn>} s @param {typeof neutral} input @param {number} t @param {number} seed */
 export function step(s, input, t, seed) {
   if (s.finished) return;
   const dt = stepTime,
@@ -91,8 +98,8 @@ export function step(s, input, t, seed) {
     cx = x,
     cz = z;
   for (let i = 0; i < course.length; i++) {
-    const [ax, az] = course[i],
-      [bx, bz] = course[(i + 1) % course.length],
+    const [ax, az] = /** @type {CoursePoint} */ (course[i]),
+      [bx, bz] = /** @type {CoursePoint} */ (course[(i + 1) % course.length]),
       dx = bx - ax,
       dz = bz - az;
     const f = clamp(
@@ -114,6 +121,7 @@ export function step(s, input, t, seed) {
     s.z = cz + ((s.z - cz) * 17) / distance;
     s.speed *= 0.96;
   }
+  /** @param {number} along @param {number} across */
   const surface = (along, across) =>
     wave(
       s.x + along * fx + across * fz,
@@ -150,7 +158,7 @@ export function step(s, input, t, seed) {
       s.buoy = -1;
     }
   }
-  const offset = crossing(checkpoints[s.next], x, z, s);
+  const offset = crossing(/** @type {ReturnType<typeof gate>} */ (checkpoints[s.next]), x, z, s);
   if (offset !== null && Math.abs(offset) <= 18) {
     if (s.buoy !== -1) s.power = 0;
     s.buoy = s.next;

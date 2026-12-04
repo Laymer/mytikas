@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, expect } from "@playwright/test";
 import { harness, Client } from "./harness.ts";
 import { checkpoints } from "../racing/assets/course.js";
@@ -8,6 +9,7 @@ const h = await harness(),
   errors = [],
   seenLaps = [new Set(), new Set()];
 let browser;
+const collectCoverage = process.env.RACING_COVERAGE === "1";
 try {
   browser = await chromium.launch();
   const base = h.cfg.origin + "/api/racing";
@@ -42,6 +44,7 @@ try {
       { name: key, value: value.join("="), url: h.cfg.origin },
     ]);
     const page = await context.newPage();
+    if (collectCoverage) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("websocket", (ws) =>
       ws.on("framereceived", ({ payload }) => {
@@ -152,6 +155,9 @@ try {
   );
   assert.deepEqual(orders[0], orders[1]);
   assert.ok(orders[0].every((line) => line.endsWith(" s")));
+  const entries = collectCoverage
+    ? (await Promise.all(sessions.map(({ page }) => page.coverage.stopJSCoverage()))).flat()
+    : [];
   await h.pool.query(
     "UPDATE applications SET status='REOPENED' WHERE user_id=$1",
     [a.id],
@@ -159,6 +165,10 @@ try {
   await a.page.waitForURL("**/account.html", { timeout: 12000 });
   assert.equal((await a.c.request("/api/racing/ticket", {})).status, 403);
   assert.deepEqual(errors, []);
+  if (collectCoverage) {
+    await mkdir("coverage/raw/frontend", { recursive: true });
+    await writeFile("coverage/raw/frontend/racing.json", JSON.stringify({ origin: h.cfg.origin, entries }));
+  }
   console.log(
     "Keyboard and landscape multitouch completed three laps:",
     orders[0],
