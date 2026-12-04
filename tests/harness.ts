@@ -108,18 +108,23 @@ export async function harness() {
   const appPort = await listen(server);
   cfg.origin = `http://127.0.0.1:${appPort}`;
   const hash = await hashPassword(PASS);
-  const admin = (
-    await pool.query(
-      "INSERT INTO users(email,password_hash,role,activation_exempt) VALUES ('admin@example.test',$1,'ADMIN',true) RETURNING id",
-      [hash],
-    )
-  ).rows[0];
-  const moderator = (
-    await pool.query(
-      "INSERT INTO users(email,password_hash,role,activation_exempt) VALUES ('mod@example.test',$1,'MODERATOR',true) RETURNING id",
-      [hash],
-    )
-  ).rows[0];
+  async function seedStaff() {
+    const admin = (
+      await pool.query(
+        "INSERT INTO users(email,password_hash,role,activation_exempt) VALUES ('admin@example.test',$1,'ADMIN',true) RETURNING id",
+        [hash],
+      )
+    ).rows[0];
+    const moderator = (
+      await pool.query(
+        "INSERT INTO users(email,password_hash,role,activation_exempt) VALUES ('mod@example.test',$1,'MODERATOR',true) RETURNING id",
+        [hash],
+      )
+    ).rows[0];
+    return {admin, moderator};
+  }
+  let staff = await seedStaff();
+  const initialConfig = { ...cfg };
   testPools.set(cfg.origin,()=>pool);
   return {
     get pool() {
@@ -129,8 +134,24 @@ export async function harness() {
     verify,
     profiles,
     discord,
-    admin,
-    moderator,
+    get admin() { return staff.admin; },
+    get moderator() { return staff.moderator; },
+    async reset() {
+      // Only this harness creates this pool, from its private embedded server.
+      // Reset the application as well as Postgres and the two HTTP fixtures.
+      stopRacing();
+      await close(server);
+      await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+      await migrate(pool);
+      staff = await seedStaff();
+      profiles.clear();
+      discord.status = 204;
+      discord.retryAfter = 0;
+      discord.messages.length = 0;
+      Object.assign(cfg, initialConfig);
+      ({server,stopRacing} = racingServer());
+      await listen(server, appPort);
+    },
     async restart() {
       stopRacing();
       await close(server);
@@ -143,6 +164,7 @@ export async function harness() {
       await listen(server, appPort);
     },
     async stop() {
+      testPools.delete(initialConfig.origin);
       stopRacing();
       await close(server);
       await close(fixture);

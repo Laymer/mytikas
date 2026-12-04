@@ -70,7 +70,7 @@ function run() {
     if (!targets.length) continue;
     const directory = `${reportDir}/${config}`;
     rmSync(directory, { force: true, recursive: true });
-    const files = git('ls-tree', '-r', '-z', head, '--', 'src', 'racing', 'tests', 'migrations', 'qa/mutation',
+    const files = git('ls-tree', '-r', '-z', head, '--', 'src', 'racing', 'tests', 'migrations', 'qa/mutation', 'qa/reliability',
       'scripts', 'public', 'package.json', 'package-lock.json', 'tsconfig.json', 'tsconfig.tests.json', `stryker.${config}.config.mjs`);
     const key = createHash('sha256').update(files).update(JSON.stringify([config, targets, process.version, process.platform, process.arch, 1])).digest('hex');
     try {
