@@ -13,3 +13,11 @@ Run `TZ=UTC FC_SEED=1 PBT_RUNS=100 node --import tsx --test tests/racing-model.t
 | Cumulative checkpoints | Crossings are positioned from the course centerline. A command counter tracks successive forward gates, laps and finish. The fixed path includes a skipped gate, a reverse crossing, three full laps and a post-finish step. | Ending the race after two laps marked the boat finished on the eighteenth correct gate. Path `0:2:0:1:60:3`, 0.429 s. |
 
 The Fleet model supplies connect/disconnect and readiness events to the room, then observes the consequences through its normal entry points. The existing access suite exercises the connection protocol. The 90-second and all-finished cutoff regressions and the previously divergent update schedules are recorded in [PR #40](https://github.com/Mytikas-Monster/mytikas/pull/40).
+
+## Ticket and control checks
+
+The two cases in `tests/racing-protocol.test.ts` exercise Q6 rules 7 and 8 using a joined account, an isolated PostgreSQL instance and a loopback WebSocket. A test-controlled clock makes ticket acceptance at 14,999 ms and rejection at 15,000 ms reproducible. The control case waits for an echoed ping and a fresh snapshot after each input. A malformed text frame closes the established connection with code 1007.
+
+`npm run typecheck` passed. Five ordinary runs of `node --import tsx --test tests/racing-protocol.test.ts` passed both cases in 24.7, 16.8, 21.1, 14.4 and 15.5 seconds. These are fixed scenarios. Changing ticket expiry to 16 seconds made the boundary test report a missing expected refusal (9.97 s). Changing the malformed-text close code to 1000 made the control test report actual 1000, expected 1007 (10.57 s).
+
+Both racing type projects use strict TypeScript and checked indexed access. The Node project checks the server, room and course implementations and the independent model. The browser project checks the game, view and shared course with DOM types. The browser declarations describe the two existing public modules used by the game. The dev-only socket declarations are pinned to @types/ws 8.18.2 with runtime ws 8.23.1. Both npm audits reported zero vulnerabilities.
