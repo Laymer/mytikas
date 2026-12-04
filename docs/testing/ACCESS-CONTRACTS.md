@@ -90,3 +90,16 @@ Seeds 1–20 at 200 examples per property passed 20/20 times, in 13.201–35.841
 The nightly-size run with seed 21 passed all eight tests in 66.538 seconds. The 2,000 generated reads visited all 27 actor/view combinations. With boundaries included, rule publication produced 962 accepted and 1,042 refused outcomes.
 
 Build, strict TypeScript checking, actionlint, and the 17 existing suites named in this record or the policy passed, including the two-rider Chromium race. Reverting the advisory workflow and fixtures removes the additional lane. The production application requires no deployment or migration for this change.
+
+## Additional member workflows in the local follow-up
+
+The follow-up builds on PR #41. Three independently registered accounts become a user, moderator and administrator, then join through normal application transitions. A second owner and a real pending registration also visit the public site.
+
+| Tested workflow | Local evidence |
+| --- | --- |
+| Public site | Nine account/membership states read the static index, runtime, live, health, availability, public directory and published rules. Each returned the documented content. A single focused run passed. |
+| Racing | The three verified accounts receive the ordinary membership refusal until joining. All three joined roles then read status, HTML and asset bytes, receive their own ticket and connect with their session. The moderator hosts, the administrator leaves and rejoins, each rider readies, and the host starts. Returning false for every ready action failed this test. |
+| Discord and official releases | The three roles read their individual Discord identity and download matching archive bytes in both SUBMITTED and JOINED states. Omitting the username from the fixture query failed this test. |
+| Class management | An unjoined moderator receives 403 on user lookup, joined-member list and class edit. An admin promotes the same session, which can edit the selected member and queue a refresh. Demotion prevents further writes, retaining the class, job and unrelated applicant. Substituting the new role for the old role in history failed the audit assertion. |
+
+The focused TypeScript check passed. The three original follow-up tests passed four consecutive runs before the public-page example was added. The public-page repetition and deliberate-failure evidence still need completion. The broader route-specific gaps in the preceding section still apply.
