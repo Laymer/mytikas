@@ -151,3 +151,7 @@ Local repetitions used `TZ="$zone" FC_SEED="$seed" npm run test:unit` for every 
 | Pacific/Kiritimati | 20 / 20 | 0.465–0.505 |
 
 The unit branch started at upstream `83e1874`, incorporated the integrity bootstrap `b06b401` and the separate Q2 correction (published as `3be4db0`). The latter is the base for reviewing the unit milestone alone. On that source tree, both coverage invocations measured 98.54% lines/statements and 100% functions. `npm run coverage:backend` measured 92.50% branches and `TZ=UTC FC_SEED=1 npm run coverage:backend:with-unit` measured 92.51%. The independent immutable-floor check passed using the fresh integration report and the previously measured frontend and utilities reports.
+
+## Access and failure contracts (P18.4)
+
+`npm run test:security` starts the local access-contract lane. The [access contract ledger](testing/ACCESS-CONTRACTS.md) records registered operations, actor and workflow witnesses, property counts, failure demonstrations and outstanding coverage.
