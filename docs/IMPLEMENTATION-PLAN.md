@@ -11,6 +11,7 @@ The [production rollout and acceptance runbook](PRODUCTION-ROLLOUT.md) is the cu
 | P18.0 — Establish the baseline | Verified locally | [Baseline at PR #34](testing/QA-BASELINE.md) records independent backend attempts, local and CI coverage, PR/main timings, contract assertions, external acceptance and the eight planning findings. |
 | P18.1 — Test integrity | Verified locally | [Guard, fixture evidence and bootstrap procedure](TESTING.md). Hosted runs and separate human bootstrap review pending. |
 | P18 Q2 — Cap Discord delivery deferrals | Verified locally | One-hour cap on new 429 and exhausted-quota delays. [Regression evidence](TESTING.md#discord-delivery-deferrals). |
+| P18.2 — Fast unit lane | Verified locally | [Property oracles, replay and mutation evidence](TESTING.md#fast-unit-and-property-tests-p182). Advisory time-zone matrix and combined backend coverage. |
 
 ## Historical implementation records (superseded where noted)
 

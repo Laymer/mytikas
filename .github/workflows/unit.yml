@@ -1,0 +1,91 @@
+name: Unit properties (advisory)
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '21 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  properties:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {zone: UTC, artifact: utc}
+          - {zone: America/Los_Angeles, artifact: los-angeles}
+          - {zone: Pacific/Kiritimati, artifact: kiritimati}
+    env:
+      TZ: ${{ matrix.zone }}
+      FC_SEED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Run unit properties
+        id: unit
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run test:unit 2>&1 | tee "$RUNNER_TEMP/unit.log"
+      - name: Summarize
+        if: always()
+        env:
+          OUTCOME: ${{ steps.unit.outcome }}
+        run: |
+          printf 'Time zone `%s`, seed `%s`, outcome **%s**\n' "$TZ" "$FC_SEED" "$OUTCOME" \
+            | tee "$RUNNER_TEMP/unit-summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: unit-${{ matrix.artifact }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/unit-summary.md
+            ${{ runner.temp }}/unit.log
+          retention-days: 7
+
+  combined-coverage:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TZ: UTC
+      FC_SEED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - id: combined
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run coverage:backend:with-unit 2>&1 | tee "$RUNNER_TEMP/combined.log"
+      - if: always()
+        env:
+          OUTCOME: ${{ steps.combined.outcome }}
+        run: |
+          echo "Combined backend and unit coverage: $OUTCOME" \
+            | tee "$RUNNER_TEMP/combined-summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: backend-with-unit-${{ github.run_attempt }}
+          path: |
+            coverage/backend-with-unit
+            ${{ runner.temp }}/combined-summary.md
+            ${{ runner.temp }}/combined.log
+          retention-days: 7
