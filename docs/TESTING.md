@@ -97,11 +97,11 @@ Run `node --test tests/test-integrity-approval.test.mjs` after applying each cha
 | Ignore the actor on the latest label event | A contributor's reapplication after removal returned true. |
 | Omit the live head comparison | A stale review passed without the expected refusal. |
 
-Hosted advisory results, the first independent human review and owner promotion approval are pending.
+The owner reviewed the bootstrap before PR #35. Its hosted fixtures passed and required CI completed in 7m30s. The repository owner authorized Actions policy 22874 for the trusted workflow file after GitHub blocked its first event. A subsequent hosted run on PR #36 started under that policy. Promotion still requires ten eligible heads and separate owner approval.
 
 ## Discord delivery deferrals
 
-Q2 applies the one-hour maximum to newly scheduled HTTP 429 retries and successful responses reporting zero remaining quota. The owner approved this correction after the P18.0 baseline. On branch `fix/p18-discord-delay-cap`, regression commit `8f2338a` precedes the policy change. The upstream planning base was `83e1874` and the local P18.1 prerequisite was `b06b401`.
+Q2 applies the one-hour maximum to newly scheduled HTTP 429 retries and successful responses reporting zero remaining quota. The owner approved this correction after the P18.0 baseline. On branch `fix/p18-discord-delay-cap`, regression commit `bb9d1fc` precedes the policy change. The upstream planning base was `83e1874` and the local P18.1 prerequisite was `b06b401`.
 
 `node --import tsx --test --test-reporter=tap tests/discord-delay.ts` creates an isolated PostgreSQL database and a loopback HTTP responder. Each test queues two jobs, processes one response and checks the claimed job, the singleton pause and the other job's deadline against the database's clock. The 429 fixture supplies a 30-second header and an 86,400-second body. The successful fixture supplies zero remaining quota and an 86,400-second reset. Before correction, both tests failed their deadline assertions: each of the three timestamps was 86,400 seconds ahead. The failing run took 3.58 seconds. With the new policy, both passed in five consecutive runs (3.84, 3.70, 3.64, 3.37 and 3.42 seconds). Both fixtures use fixed input and reached the corresponding response path. This regression has a separate advisory CI job.
 
@@ -150,4 +150,4 @@ Local repetitions used `TZ="$zone" FC_SEED="$seed" npm run test:unit` for every 
 | America/Los_Angeles | 20 / 20 | 0.468–0.510 |
 | Pacific/Kiritimati | 20 / 20 | 0.465–0.505 |
 
-The unit branch started at upstream `83e1874`, incorporated the integrity bootstrap `b06b401` and the separate Q2 correction `72df57b`. The latter is the base for reviewing the unit milestone alone. On that source tree, both coverage invocations measured 98.54% lines/statements and 100% functions. `npm run coverage:backend` measured 92.50% branches and `TZ=UTC FC_SEED=1 npm run coverage:backend:with-unit` measured 92.51%. The independent immutable-floor check passed using the fresh integration report and the previously measured frontend and utilities reports.
+The unit branch started at upstream `83e1874`, incorporated the integrity bootstrap `b06b401` and the separate Q2 correction (published as `3be4db0`). The latter is the base for reviewing the unit milestone alone. On that source tree, both coverage invocations measured 98.54% lines/statements and 100% functions. `npm run coverage:backend` measured 92.50% branches and `TZ=UTC FC_SEED=1 npm run coverage:backend:with-unit` measured 92.51%. The independent immutable-floor check passed using the fresh integration report and the previously measured frontend and utilities reports.
