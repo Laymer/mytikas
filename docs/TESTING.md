@@ -97,7 +97,7 @@ Run `node --test tests/test-integrity-approval.test.mjs` after applying each cha
 | Ignore the actor on the latest label event | A contributor's reapplication after removal returned true. |
 | Omit the live head comparison | A stale review passed without the expected refusal. |
 
-Hosted advisory results, the first independent human review and owner promotion approval are pending.
+The owner reviewed the bootstrap before PR #35. Its hosted fixtures passed and required CI completed in 7m30s. The repository owner authorized Actions policy 22874 for the trusted workflow file after GitHub blocked its first event. A subsequent hosted run on PR #36 started under that policy. Promotion still requires ten eligible heads and separate owner approval.
 
 ## Discord delivery deferrals
 
@@ -106,3 +106,48 @@ Q2 applies the one-hour maximum to newly scheduled HTTP 429 retries and successf
 `node --import tsx --test --test-reporter=tap tests/discord-delay.ts` creates an isolated PostgreSQL database and a loopback HTTP responder. Each test queues two jobs, processes one response and checks the claimed job, the singleton pause and the other job's deadline against the database's clock. The 429 fixture supplies a 30-second header and an 86,400-second body. The successful fixture supplies zero remaining quota and an 86,400-second reset. Before correction, both tests failed their deadline assertions: each of the three timestamps was 86,400 seconds ahead. The failing run took 3.58 seconds. With the new policy, both passed in five consecutive runs (3.84, 3.70, 3.64, 3.37 and 3.42 seconds). Both fixtures use fixed input and reached the corresponding response path. This regression has a separate advisory CI job.
 
 Deploy the updated worker to apply the cap to new scheduling decisions. Existing stored deadlines retain their timestamps. Each newly received hint can defer work again. The email schedule remains independent. Rollback restores the previous worker behavior for later responses. No schema or data migration is required.
+
+## Fast unit and property tests (P18.2)
+
+`npm run test:unit` runs the Node test runner with fast-check, with 100 examples per property and seed 1 by default. Override the count with `PBT_RUNS` and the seed with `FC_SEED`. To replay a specific shrink path, select its original test and use the seed, path, time zone and fast-check version from the failure. For example, the prefix-anchor failure recorded below can be replayed against that mutant with:
+
+```sh
+TZ=UTC FC_SEED=377 FC_PATH=0:0:0:0:0:0:0:0 node --import tsx --test \
+  --test-name-pattern 'invalid prefix' tests/unit/names.test.ts
+```
+
+The advisory workflow runs the lane in UTC, America/Los_Angeles and Pacific/Kiritimati on PRs. Each job reports its own outcome and uploads the console log. The UTC nightly or manually dispatched coverage job runs the integration and unit suites under one c8 collector. Locally, use `npm run coverage:backend:with-unit` and inspect `coverage/backend-with-unit/coverage-summary.json`. Use `npm run coverage:backend` to reproduce the integration-only report consumed by the required coverage gate.
+
+### Property oracles and failure evidence
+
+Each row identifies a deliberately broken implementation that failed an assertion. Times below are wall seconds for the focused test process. All comparisons used isolated fixtures. The name/report/delivery runs used seed 377 and the calendar runs used seed 1. Paths are fast-check replay paths.
+
+| Property and contract | Change in the disposable implementation | Counterexample and outcome | Path | Seconds |
+| --- | --- | --- | --- | ---: |
+| Valid Unicode display and key (README, applicant workflow) | Omit NFKC on input | Fullwidth `ＡＡ ＡＡ` remained fullwidth instead of `AA AA` | `0:0:0:0:0:0` | 0.160 |
+| Invalid prefix must receive the name refusal | Drop the leading regex anchor | `!AA AA` was accepted | `0:0:0:0:0:0:0:0` | 0.166 |
+| Invalid suffix must receive the same refusal | Drop the trailing anchor | `AA AA!` was accepted | `0:0:0:0:0:0:0:0` | 0.156 |
+| Both parts contain 2–24 letters | Permit a one-letter first part | `b AA` was accepted | `0:0:0:0:0` | 0.158 |
+| Three-field blacklist record (moderation-recovery.ts and member-home.ts) | Store first name as reason | `Silver` replaced `Officer's record: item 0.` | `0:0:0:0` | 0.187 |
+| Unsupported blacklist messages produce no report | Remove bot-author filter | Bot message returned a populated report | `0:0:0:0` | 0.172 |
+| Wednesday reset (user manual, raid availability) | Use UTC for all zones | Budapest week 0, offset 0 yielded 2025-12-31 instead of 2026-01-07 | `1` | 0.227 |
+| DST gap and overlap (existing raid-calendar scenarios) | Advance two half-hours per slot | Overlap index 196 saw 169 slots instead of 338 | `0` | 0.224 |
+| Country-level civil holidays (RAID-HOLIDAYS.md and pinned date-holidays data) | Read start year only | Week 51 lost US New Year's Day on 2022-01-01 | `1` | 0.358 |
+| Discord retry schedule (README and approved Q2) | Start at 30 s, or omit cap on retry hints | Attempt 1 yielded 30 instead of 15, or hint 3601 yielded 3601 instead of 3600 | `0:0` | 0.160 / 0.165 |
+| Discord successful-response pause (Q2) | Omit quota cap, or round up a fractional pause | 3601 exceeded 3600, or 0.25 became 1 | `0:0` | 0.153 / 0.157 |
+
+Malformed names must throw HTTP 400 with “Enter your first name and surname, separated by a space (2–24 letters each).” The valid-name example includes compatibility forms, decomposed accents, astral case, Han letters, nonbreaking space and 2/24-letter boundaries. Calendar examples explicitly hit the millisecond before and at each reset, the repeated Budapest 02:00/02:30, both sides of the New York spring gap, and substitute and shared holidays across the year boundary. Both delivery properties exercise the short, fractional and over-one-hour cases. Database-backed permissions remain in integration.
+
+### Verification and rollout
+
+`npm install --save-dev --save-exact fast-check@4.11.0` added the development dependency and locked pure-rand 8.4.2. The full audit and production-only high-severity audit passed. Build, TypeScript checks and actionlint passed. The application behavior correction and its rollout are documented separately under Discord delivery deferrals. Reverting the unit milestone removes its development dependency and advisory jobs.
+
+Local repetitions used `TZ="$zone" FC_SEED="$seed" npm run test:unit` for every integer seed from 1 through 20 in each zone.
+
+| Zone | Completed / attempted | Elapsed per run (s) |
+| --- | ---: | ---: |
+| UTC | 20 / 20 | 0.462–0.523 |
+| America/Los_Angeles | 20 / 20 | 0.468–0.510 |
+| Pacific/Kiritimati | 20 / 20 | 0.465–0.505 |
+
+The unit branch started at upstream `83e1874`, incorporated the integrity bootstrap `b06b401` and the separate Q2 correction (published as `3be4db0`). The latter is the base for reviewing the unit milestone alone. On that source tree, both coverage invocations measured 98.54% lines/statements and 100% functions. `npm run coverage:backend` measured 92.50% branches and `TZ=UTC FC_SEED=1 npm run coverage:backend:with-unit` measured 92.51%. The independent immutable-floor check passed using the fresh integration report and the previously measured frontend and utilities reports.
