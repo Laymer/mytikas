@@ -94,6 +94,43 @@ assert.equal(final.phase, "race");
 cutoff.update(94000);
 assert.equal(final.phase, "results");
 assert.equal(final.riders[0].id, "two");
+
+// Q6 rule 5 ends simulation 90 seconds after the first finish, including when
+// the update that discovers the finish also spans the entire finish window.
+/** @param {number[]} updates */
+function finishWithUpdates(updates, everyoneFinishes = false) {
+  const fleet = new Fleet();
+  const room = fleet.enter({ id: "winner", name: "Winner", class: null }, null, 100);
+  fleet.enter({ id: "other", name: "Other", class: null }, room.id, 100);
+  room.seed = 0;
+  for (const rider of room.riders) {
+    rider.ready = true;
+    rider.away = null;
+  }
+  fleet.start(room, "winner", 100);
+  fleet.update(3100);
+  const finishers = everyoneFinishes ? room.riders : [room.riders[0]];
+  for (const rider of finishers)
+    Object.assign(rider.state, { lap: 2, next: 0, x: 0, z: -0.1, yaw: 0, speed: 14 });
+  for (const now of updates) fleet.update(now);
+  return room;
+}
+for (const times of [[200000], [3140, 200000]]) {
+  const completed = finishWithUpdates(times, true);
+  assert.equal(completed.phase, "results");
+  assert.deepEqual(completed.riders.map(rider => rider.time), [stepTime, stepTime]);
+  assert.equal(completed.tick, 1, "stop on the tick when all riders finish");
+}
+const batched = finishWithUpdates([200000]);
+const incremental = finishWithUpdates([3140, 200000]);
+for (const completed of [batched, incremental]) {
+  assert.equal(completed.phase, "results");
+  assert.equal(completed.riders[0].id, "winner");
+  assert.equal(completed.riders[0].time, stepTime);
+  assert.equal(completed.riders[1].retired, true);
+  assert.equal(completed.tick, 2701, "one finishing tick and 90 seconds at 30 ticks per second");
+}
+assert.deepEqual(batched.riders[1].state, incremental.riders[1].state);
 console.log(
   "Three laps, wave handling, ordered gates, boosts, capacity, host transfer and timeouts passed.",
 );
