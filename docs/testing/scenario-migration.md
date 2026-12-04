@@ -17,3 +17,13 @@ node --import tsx --test --test-reporter=junit tests/run.ts
 ```
 
 Completing the remaining isolated cases, demonstrating two independent failures in the same JUnit report, and recording 20 consecutive green seeds are open. Of the original 25 backend suite files, the other 24 still require a case-level migration review.
+
+## Reporter, registry and nightly checks
+
+Each backend file runs in its own Node test process. Both ordinary and seeded runs collect a JUnit XML per file and a JSON ledger under test-results/backend. The outer launcher records all file failures before it exits. Run `node scripts/flake-hunt.mjs --seed 123 --repetitions 3` to replay the same file orders and case seeds. An optional trailing suite name limits the run. The nightly job binds its three repetitions to one available CPU.
+
+The registry is currently empty. A quarantine entry identifies its named test, suite, owner, tracking issue, evidence and UTC expiry. The owner reviews changes through the protected-file procedure. Registered cases still run and report their failures.
+
+Three reporter/registry fixtures passed five consecutive runs. Allowing an entry at its expiry instead of expiring it failed the boundary test (0.32 s). Ignoring the seed failed replay validation (0.28 s). Stopping after the first broken file failed the JUnit population check (0.68 s). Removing protection of qa/reliability failed the trusted-guard fixture (0.53 s).
+
+This is a partial P18.6 migration. The other backend scenario files, the remaining condition waits and complete randomized evidence must be verified before closing the milestone.
