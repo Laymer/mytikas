@@ -188,6 +188,7 @@ test('changes to gate configuration, collectors, baselines and quarantine need r
     '.github/workflows/ci.yml', 'docs/testing/mutation-baseline.json', 'package.json',
     'scripts/browser-coverage.mjs', 'scripts/check-coverage.mjs', 'scripts/test-backend.mjs',
     'tests/visual.ts', 'tests/quarantine.json', 'tsconfig.tests.json',
+    'qa/mutation/run.ts', 'tests/mutation-ratchet.test.mjs',
   ];
   const initial = Object.fromEntries(paths.map(path => [path, '{}\n']));
   const f = fixture(t, initial);

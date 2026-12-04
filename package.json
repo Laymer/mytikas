@@ -54,7 +54,9 @@
     "test:machine": "node tests/machine.mjs && node tests/machine-engine.mjs && node tests/machine-bootstrap.mjs",
     "test:machine:container": "node tests/machine-container.mjs",
     "test:activation": "node --import tsx tests/activation-rosters.ts",
-    "test:roster:browser": "node --import tsx tests/roster-browser.ts"
+    "test:roster:browser": "node --import tsx tests/roster-browser.ts",
+    "mutation": "node --import tsx qa/mutation/run.ts",
+    "mutation:changed": "node --import tsx qa/mutation/run.ts --changed"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
@@ -71,6 +73,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
     "@types/adm-zip": "^0.5.8",
     "@types/busboy": "1.5.5",
     "@types/connect-pg-simple": "^7.0.3",
@@ -93,6 +98,15 @@
     "test-exclude@8.0.0": {
       "glob": "14.0.6",
       "minimatch": "11.0.9"
+    },
+    "@stryker-mutator/core@10.1.1": {
+      "minimatch": "11.0.9"
+    },
+    "@stryker-mutator/tap-runner@10.1.1": {
+      "glob": "14.0.6"
+    },
+    "typed-rest-client@2.3.1": {
+      "qs": "6.17.1"
     }
   }
 }

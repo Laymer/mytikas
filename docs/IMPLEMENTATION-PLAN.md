@@ -12,6 +12,7 @@ The [production rollout and acceptance runbook](PRODUCTION-ROLLOUT.md) is the cu
 | P18.1 — Test integrity | Merged in #35 | [Guard, fixture evidence and bootstrap procedure](TESTING.md). Owner reviewed the bootstrap. Hosted fixtures and required CI passed. [PR #35](https://github.com/Mytikas-Monster/mytikas/pull/35). |
 | P18 Q2 — Cap Discord delivery deferrals | Verified locally | One-hour cap on new 429 and exhausted-quota delays. [Regression evidence](TESTING.md#discord-delivery-deferrals). |
 | P18.2 — Fast unit lane | Verified locally | [Property oracles, replay and mutation evidence](TESTING.md#fast-unit-and-property-tests-p182). Advisory time-zone matrix and combined backend coverage. |
+| P18.3 — Mutation comparison | Draft | [Verified tooling, preflight and outstanding full racing evidence](testing/MUTATION.md). |
 
 ## Historical implementation records (superseded where noted)
 

@@ -11,8 +11,9 @@ const protectedPaths = [
   /^\.github\/(?:workflows|actions|test-integrity)\//,
   /^(?:AGENTS\.md|docs\/TESTING\.md|package(?:-lock)?\.json|\.npmrc|\.gitattributes)$/,
   /^(?:tsconfig(?:\.[\w-]+)*\.json|eslint\.config\..+|stryker(?:\.[\w-]+)*\..+|playwright\.config\..+)$/,
+  /^qa\/mutation\//,
   /^scripts\/(?:check-|test-|mutation|flake-hunt|audit-history|.*coverage).*\.(?:mjs|ts)$/,
-  /^tests\/(?:check-test-integrity\.test\.mjs|test-integrity-approval\.test\.mjs|check-coverage\.mjs|utility-coverage\.mjs|visual\.ts|quarantine\.json)$/,
+  /^tests\/(?:check-test-integrity\.test\.mjs|test-integrity-approval\.test\.mjs|mutation-ratchet\.test\.mjs|check-coverage\.mjs|utility-coverage\.mjs|visual\.ts|quarantine\.json)$/,
   /^docs\/(?:coverage-baseline\.json|testing\/[^/]*(?:baseline|budget)[^/]*\.(?:json|md))$/i,
 ];
 

@@ -15,3 +15,6 @@ landing-dist/
 .public-secrets/
 !.env.public.example
 .public/
+/reports/mutation/
+/mutation-sandboxes/
+/.stryker-tmp/
