@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "./db.js";
 import type { PoolClient } from "pg";
+import { discordQuotaPauseSeconds, discordRetryDelaySeconds } from "./discord-delay.js";
 import { limitedText } from "./armory.js";
 export type DiscordSubmission = {
   id: string;
@@ -78,7 +79,7 @@ async function deliverOne(pool: PoolClient, webhook: string, origin: string) {
   );
   let status = "PENDING",
     error: string | null = null,
-    delay = Math.min(3600, 15 * 2 ** (job.attempts - 1));
+    delay = discordRetryDelaySeconds(job.attempts);
   let rateLimited = false;
   try {
     const url = new URL(webhook);
@@ -95,8 +96,8 @@ async function deliverOne(pool: PoolClient, webhook: string, origin: string) {
     if (response.ok) {
       status = "DELIVERED";
       if (response.headers.get("x-ratelimit-remaining") === "0") {
-        const reset = Number(response.headers.get("x-ratelimit-reset-after"));
-        if (Number.isFinite(reset) && reset > 0) {
+        const reset = discordQuotaPauseSeconds(Number(response.headers.get("x-ratelimit-reset-after")));
+        if (reset > 0) {
           rateLimited = true;
           delay = reset;
         }
@@ -115,7 +116,7 @@ async function deliverOne(pool: PoolClient, webhook: string, origin: string) {
       } catch {
         /* Keep bounded backoff when response is malformed. */
       }
-      delay = Math.max(delay, Number.isFinite(retry) ? retry : 0);
+      delay = discordRetryDelaySeconds(job.attempts, retry);
     } else {
       error = `HTTP_${response.status}`;
       if (
