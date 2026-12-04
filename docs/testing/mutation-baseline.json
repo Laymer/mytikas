@@ -1,0 +1,53 @@
+{
+  "modules": {
+    "src/armory.ts": {
+      "Killed": 119,
+      "Survived": 1,
+      "Timeout": 1,
+      "NoCoverage": 0,
+      "CompileError": 27
+    },
+    "src/raid-calendar.ts": {
+      "Killed": 127,
+      "Survived": 10,
+      "Timeout": 15,
+      "NoCoverage": 0,
+      "CompileError": 37
+    },
+    "src/discord-delay.ts": {
+      "Killed": 6,
+      "Survived": 0,
+      "Timeout": 0,
+      "NoCoverage": 0,
+      "CompileError": 2
+    },
+    "src/raid-holidays.ts": {
+      "Killed": 41,
+      "Survived": 5,
+      "Timeout": 5,
+      "NoCoverage": 0,
+      "CompileError": 21
+    },
+    "src/validation.ts": {
+      "Killed": 91,
+      "Survived": 1,
+      "Timeout": 0,
+      "NoCoverage": 0,
+      "CompileError": 30
+    },
+    "racing/assets/course.js": {
+      "Killed": 159,
+      "Survived": 96,
+      "Timeout": 1,
+      "NoCoverage": 10,
+      "CompileError": 0
+    },
+    "racing/rooms.js": {
+      "Killed": 177,
+      "Survived": 12,
+      "Timeout": 7,
+      "NoCoverage": 0,
+      "CompileError": 0
+    }
+  }
+}

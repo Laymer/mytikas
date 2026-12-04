@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["qa/mutation/**/*.mjs", "qa/mutation/**/*.ts", "stryker.*.config.mjs", "tests/mutation-ratchet.test.mjs"]
+}

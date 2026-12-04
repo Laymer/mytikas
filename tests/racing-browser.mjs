@@ -1,3 +1,4 @@
+import { prepareMutationContext, collectMutationCoverage } from "../qa/mutation/browser.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, expect } from "@playwright/test";
@@ -39,6 +40,7 @@ try {
       hasTouch: !!i,
       viewport: i ? { width: 844, height: 390 } : { width: 960, height: 600 },
     });
+    await prepareMutationContext(context);
     const [key, ...value] = c.cookie.split("=");
     await context.addCookies([
       { name: key, value: value.join("="), url: h.cfg.origin },
@@ -155,6 +157,7 @@ try {
   );
   assert.deepEqual(orders[0], orders[1]);
   assert.ok(orders[0].every((line) => line.endsWith(" s")));
+  for (const { page } of sessions) await collectMutationCoverage(page);
   const entries = collectCoverage
     ? (await Promise.all(sessions.map(({ page }) => page.coverage.stopJSCoverage()))).flat()
     : [];
