@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {"allowJs": true, "checkJs": true, "allowImportingTsExtensions": true},
+  "include": ["qa/reliability/**/*.ts", "scripts/test-backend.mjs", "scripts/flake-hunt.mjs", "tests/reliability.test.ts"]
+}

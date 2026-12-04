@@ -2,14 +2,18 @@ import { randomUUID } from "node:crypto";
 import { spawn, step, stepTime, neutral } from "./assets/course.js";
 
 export class Fleet {
+  /** @type {Map<string, import("./types.js").Room>} */
   rooms = new Map();
+  /** @param {string} id */
   roomOf(id) {
     return [...this.rooms.values()].find((r) =>
       r.riders.some((p) => !p.left && p.id === id),
     );
   }
+  /** @param {import("./types.js").Person} person @param {string | null} id @param {number} now */
   enter(person, id, now) {
     if (this.roomOf(person.id)) throw Error("Leave your current room first.");
+    /** @type {import("./types.js").Room | undefined} */
     const r = id
       ? this.rooms.get(id)
       : {
@@ -33,6 +37,7 @@ export class Fleet {
     this.rooms.set(r.id, r);
     return r;
   }
+  /** @param {import("./types.js").Room} r @param {import("./types.js").Rider} p */
   leave(r, p) {
     if (r.phase === "lobby") r.riders = r.riders.filter((other) => other !== p);
     else {
@@ -46,6 +51,7 @@ export class Fleet {
     else if (r.host === p.id)
       r.host = r.riders.find((other) => !other.left)?.id;
   }
+  /** @param {import("./types.js").Room} r @param {string} id @param {number} now */
   start(r, id, now) {
     if (
       r.phase !== "lobby" ||
@@ -62,19 +68,22 @@ export class Fleet {
       p.state = spawn(i);
     });
   }
+  /** @param {number} now */
   update(now) {
     for (const r of this.rooms.values()) {
       for (const p of [...r.riders])
         if (p.away !== null && now - p.away >= 30000) this.leave(r, p);
-      if (r.phase === "countdown" && now >= r.start) r.phase = "race";
+      // start() sets the deadline before the countdown or race can advance.
+      const start = /** @type {number} */ (r.start);
+      if (r.phase === "countdown" && now >= start) r.phase = "race";
       if (r.phase !== "race") continue;
       let limit = Math.min(
         now,
-        r.start + 600000,
+        start + 600000,
         (r.first ?? Infinity) + 90000,
       );
       let remaining = r.riders.filter((p) => !p.retired && !p.state.finished).length;
-      while (remaining > 0 && (r.tick + 1) * stepTime * 1000 <= limit - r.start) {
+      while (remaining > 0 && (r.tick + 1) * stepTime * 1000 <= limit - start) {
         const t = ++r.tick * stepTime;
         for (const p of r.riders)
           if (!p.retired && !p.state.finished) {
@@ -82,13 +91,13 @@ export class Fleet {
             if (p.state.finished) {
               remaining--;
               p.time = t;
-              r.first ??= r.start + t * 1000;
+              r.first ??= start + t * 1000;
               limit = Math.min(limit, r.first + 90000);
             }
           }
       }
       if (
-        now >= r.start + 600000 ||
+        now >= start + 600000 ||
         now >= (r.first ?? Infinity) + 90000 ||
         remaining === 0
       ) {
@@ -98,6 +107,7 @@ export class Fleet {
       }
     }
   }
+  /** @param {import("./types.js").Room} r @returns {import("./types.js").Snapshot} */
   snapshot(r) {
     return {
       ...r,
