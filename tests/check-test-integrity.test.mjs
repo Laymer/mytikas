@@ -189,6 +189,7 @@ test('changes to gate configuration, collectors, baselines and quarantine need r
     'scripts/browser-coverage.mjs', 'scripts/check-coverage.mjs', 'scripts/test-backend.mjs',
     'tests/visual.ts', 'tests/quarantine.json', 'tsconfig.tests.json',
     'qa/racing/check-coverage.mjs', 'tests/racing-coverage.test.mjs',
+    'qa/reliability/runs.ts', 'tests/reliability.test.ts',
   ];
   const initial = Object.fromEntries(paths.map(path => [path, '{}\n']));
   const f = fixture(t, initial);

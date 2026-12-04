@@ -1,0 +1,68 @@
+name: Scenario reliability (advisory)
+on:
+  pull_request:
+  schedule:
+    - cron: '10 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/tsc -p tsconfig.reliability.json
+      - run: node scripts/flake-hunt.mjs --check-registry
+      - shell: bash
+        run: |
+          set -o pipefail
+          node --import tsx --test --test-reporter=tap tests/reliability.test.ts | tee "$RUNNER_TEMP/registry.tap"
+      - if: always()
+        run: echo "Quarantine registry, seed replay and JUnit fixtures — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: reliability-registry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/registry.tap
+
+  flake-hunt:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - shell: bash
+        run: |
+          set -o pipefail
+          core=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
+          taskset -c "$core" node scripts/flake-hunt.mjs --repetitions 3 | tee "$RUNNER_TEMP/hunt.log"
+      - if: always()
+        shell: bash
+        run: |
+          echo '### Randomized backend runs' >> "$GITHUB_STEP_SUMMARY"
+          if [[ -d test-results/backend ]]; then
+            find test-results/backend -name results.json -exec jq -r '"Seed \(.seed), \(.results|length)/\(.files|length) files completed, \([.results[]|select(.exit != 0 or .junit != true)]|length) failures"' {} \; >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: flake-hunt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/backend/
+            ${{ runner.temp }}/hunt.log
+          retention-days: 14
