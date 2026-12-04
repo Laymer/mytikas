@@ -97,7 +97,8 @@ test('each planned mutant ID must occur in the report for the same module', () =
 test('a change to a mapped test selects its modules even without a source change', () => {
   assert.deepEqual(selectModules(['tests/unit/calendar.test.ts']), ['src/raid-calendar.ts', 'src/raid-holidays.ts']);
   assert.deepEqual(selectModules(['racing/rooms.js']), ['racing/rooms.js']);
-  assert.deepEqual(selectModules(['tests/racing-access.mjs']), ['racing/rooms.js', 'racing/assets/course.js']);
+  for (const file of ['tests/racing-access.mjs', 'tests/racing-model.test.mjs', 'tests/racing-protocol.test.ts'])
+    assert.deepEqual(selectModules([file]), ['racing/rooms.js', 'racing/assets/course.js'], file);
   assert.deepEqual(selectModules(['README.md']), []);
   assert.deepEqual(selectModules(['tests/harness.ts']), Object.keys(mutationScope));
 });

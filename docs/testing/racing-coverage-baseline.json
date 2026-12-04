@@ -1,0 +1,4 @@
+{
+  "racing-node": { "lines": 96, "statements": 96, "functions": 100, "branches": 88 },
+  "racing-browser": { "lines": 95, "statements": 95, "functions": 95, "branches": 93 }
+}

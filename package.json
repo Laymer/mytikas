@@ -37,6 +37,9 @@
     "test:worker": "node --import tsx tests/discord-integration.ts",
     "coverage:utilities": "node scripts/utility-coverage.mjs",
     "coverage:frontend": "node scripts/browser-coverage.mjs",
+    "coverage:racing:node": "c8 --all --include=racing/*.js --include=racing/assets/course.js --temp-directory=coverage/raw/racing-node --reporter=text --reporter=json-summary --reporter=html --reports-dir=coverage/racing-node node qa/racing/node-coverage.mjs",
+    "coverage:racing:browser": "node qa/racing/browser-coverage.mjs",
+    "coverage:racing:check": "node qa/racing/check-coverage.mjs",
     "coverage:check": "node scripts/check-coverage.mjs",
     "test:recovery": "node --import tsx tests/recovery.ts",
     "test:runtime-role": "node --import tsx tests/runtime-role.ts",
@@ -56,7 +59,8 @@
     "test:activation": "node --import tsx tests/activation-rosters.ts",
     "test:roster:browser": "node --import tsx tests/roster-browser.ts",
     "mutation": "node --import tsx qa/mutation/run.ts",
-    "mutation:changed": "node --import tsx qa/mutation/run.ts --changed"
+    "mutation:changed": "node --import tsx qa/mutation/run.ts --changed",
+    "test:security": "node --import tsx --test tests/security/*.test.ts"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
@@ -84,6 +88,7 @@
     "@types/node": "^24.10.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.15.6",
+    "@types/ws": "8.18.2",
     "c8": "^12.0.0",
     "embedded-postgres": "18.6.0-beta.19",
     "fast-check": "4.11.0",

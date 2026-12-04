@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 const file = process.argv[2];
 assert.ok(file, 'Expected a mutation test file');
 const url = pathToFileURL(resolve(file)).href;
-if (file.endsWith('.test.ts') || file.endsWith('/discord-delay.ts')) {
+if (file.endsWith('.test.ts') || file.endsWith('.test.mjs') || file.endsWith('/discord-delay.ts')) {
   await import(url);
 } else {
   test(file, async () => {

@@ -1,10 +1,10 @@
 # Mutation comparison
 
-P18.3 is in draft. The approved PR policy runs a TypeScript mutation comparison on affected modules and a scenario preflight for affected racing modules. Full comparisons run nightly or by manual dispatch. The racing preflight instruments the source and executes all three existing scenarios. It records their pass/fail results without assigning a mutation score.
+P18.3 is in draft. The approved PR policy runs a TypeScript mutation comparison on affected modules and a scenario preflight for affected racing modules. Full comparisons run nightly or by manual dispatch. The racing preflight instruments the source and executes the five mapped suites for simulation, model properties, access, protocol and Chromium. It records their pass/fail results without assigning a mutation score.
 
 A full comparison requires a clean checkout, exact head and base commits, all planned mutant IDs per module, identical reported source bytes and the configured test files. The score is the count classified by Stryker as killed divided by the combined killed, survived, uncovered and timed-out counts. Compile rejections are separate. Both proposed and immutable base floors are checked. Local PR-sized results are cached by configuration, targets, input trees and runtime. Full runs always use clean results.
 
-The first full five-module TypeScript trial enumerated 539 mutants. The reinforced test population caught 70 of the initial 86 surviving replacements in independent single-site replays. The run after the calendar and cache decisions reported 383 killed, 17 survivors, 21 timeouts, one uncovered and 117 compile rejections. An additional Armory truncation case reaches the uncovered site. The matched final population and corrected racing results must be reconciled before the independent baselines are committed. The runner reports a missing baseline as a failure. [TypeScript survivor decisions and witnesses](mutation-triage-ts.md)
+The first full five-module TypeScript trial enumerated 539 mutants. The reinforced test population caught 70 of the initial 86 surviving replacements in independent single-site replays. The run after the calendar and cache decisions reported 383 killed, 17 survivors, 21 timeouts, one uncovered and 117 compile rejections. An additional Armory truncation case reaches the uncovered site. The final TypeScript measurement is recorded below. Independent baselines still require survivor review. The runner reports a missing baseline as a failure. [TypeScript survivor decisions and witnesses](mutation-triage-ts.md)
 
 ## Final TypeScript measurement
 
@@ -23,6 +23,8 @@ The clean run with the truncated Armory case took 9 minutes 25 seconds under con
 * Nine mutation-report and selection fixtures plus 19 trusted-guard fixtures passed five consecutive times in 7.20–7.94 s per run. Removing ID reconciliation let an incomplete module report through (0.15 s). Removing mapped-test selection missed the two calendar modules (0.13 s). Removing the new protected QA path allowed a checker edit through (0.61 s). Other controls disabled exact-source, per-module population, ratio, count and status checks. Each broke its specific fixture.
 * On an isolated Git fixture with development-only floors, an actual changed delivery-source run took 89.04 s and reported six kills and two compile rejections. A mapped racing-test-only change selected both racing modules and passed the three-suite preflight in 172.79 s. The fixture's synthetic floors are excluded from this branch.
 * Exact development pins for the three Stryker 10.1.1 packages ran under Node 24. The scoped transitive overrides for minimatch, glob and qs resolved install-time audit findings. The resulting full and production audits had zero findings. Existing production coverage and its floors retain their own CI check.
+
+The five-suite racing dry run passed in 146 seconds with the corrected sources. Changing the model or protocol test selects both racing modules. Removing either mapping in isolation broke the selection fixture for that filename. The combined integrity and mutation fixtures passed five consecutive times (28 tests per run, 6.32–6.65 seconds). Both TypeScript checks passed and the full npm audit reported zero findings.
 
 ## Racing measurement before the cutoff fix
 

@@ -1,4 +1,4 @@
-const racingTests = ['tests/racing.mjs', 'tests/racing-access.mjs', 'tests/racing-browser.mjs'];
+const racingTests = ['tests/racing.mjs', 'tests/racing-model.test.mjs', 'tests/racing-access.mjs', 'tests/racing-protocol.test.ts', 'tests/racing-browser.mjs'];
 /** @type {Record<string, {config:'ts'|'racing', tests:string[], functions?:string[]}>} */
 export const mutationScope = {
   'src/validation.ts': { config: 'ts', tests: ['tests/mutation/validation.test.ts', 'tests/unit/names.test.ts', 'tests/unit/blacklist.test.ts', 'tests/run.ts'] },
