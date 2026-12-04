@@ -1,24 +1,24 @@
 import { course, buoys, checkpoints, wave } from "./course.js";
 import { classes } from "/roster.js";
 
+/** @typedef {[number, number]} Point2 */
+/** @typedef {[number, number, number]} Point3 */
+/** @type {[Point3[], string][]} */
 const scenery = [];
+/** @typedef {[Point3, Point3, Point3, Point3]} Ring */
+/** @param {number} x @param {number} y @param {number} z @param {number} w @param {number} d @returns {Ring} */
+function ring(x, y, z, w, d) {
+  return [[x - w, y, z - d], [x + w, y, z - d], [x + w, y, z + d], [x - w, y, z + d]];
+}
+const edges = /** @type {const} */ ([[0, 1], [1, 2], [2, 3], [3, 0]]);
+/** @param {number} x @param {number} y @param {number} z @param {number} w @param {number} h @param {number} d @param {string} color */
 function box(x, y, z, w, h, d, color) {
-  const ring = (at) =>
-    [
-      [-w, -d],
-      [w, -d],
-      [w, d],
-      [-w, d],
-    ].map(([a, b]) => [x + a, y + at, z + b]);
-  const low = ring(0),
-    high = ring(h);
-  for (let i = 0; i < 4; i++)
-    scenery.push([
-      [low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]],
-      color,
-    ]);
+  const low = ring(x, y, z, w, d), high = ring(x, y + h, z, w, d);
+  for (const [i, next] of edges)
+    scenery.push([[low[i], low[next], high[next], high[i]], color]);
   scenery.push([high, color]);
 }
+/** @param {number} x @param {number} z @param {number} h */
 function palm(x, z, h) {
   box(x, 0, z, 0.55, h, 0.55, "#865332");
   for (let i = 0; i < 7; i++) {
@@ -37,9 +37,9 @@ function palm(x, z, h) {
   }
 }
 for (let i = 0; i < course.length; i++) {
-  const [x, z] = course[i],
-    [bx, bz] = course[(i + 1) % course.length],
-    g = buoys[i];
+  const [x, z] = /** @type {Point2} */ (course[i]),
+    [bx, bz] = /** @type {Point2} */ (course[(i + 1) % course.length]),
+    g = /** @type {(typeof buoys)[number]} */ (buoys[i]);
   for (let j = 0; j < 6; j++)
     for (const side of [-1, 1]) {
       const f = j / 6,
@@ -57,6 +57,7 @@ for (let i = 0; i < course.length; i++) {
         "#d6b374",
       ]);
       for (let k = 0; k < 4; k++) {
+        /** @param {number} a @returns {Point3} */
         const corner = (a) => [px + Math.sin(a) * 8, -1, pz + Math.cos(a) * 8];
         scenery.push([
           [
@@ -83,6 +84,7 @@ for (const x of [12, 38]) {
 box(25, 10, 125, 14, 2, 2, "#8e9076");
 box(168, 0, 124, 3, 13, 3, "#e1c49b");
 box(168, 13, 124, 3.6, 2, 3.6, "#ad543c");
+/** @param {HTMLCanvasElement} canvas @param {import("../types.js").DisplayRider} self @param {import("../types.js").DisplayRider[]} riders @param {number} time @param {number} seed */
 export function render(canvas, self, riders, time, seed) {
   const w = Math.round(canvas.clientWidth),
     h = Math.round(canvas.clientHeight);
@@ -91,7 +93,7 @@ export function render(canvas, self, riders, time, seed) {
     canvas.width = w;
     canvas.height = h;
   }
-  const ctx = canvas.getContext("2d"),
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")),
     s = self.state;
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
   sky.addColorStop(0, "#68afc7");
@@ -105,7 +107,9 @@ export function render(canvas, self, riders, time, seed) {
     cz = s.z - 8 * sz,
     cy = s.y + 4.4,
     f = Math.min(w * 0.8, h * 1.15);
+  /** @type {{pts:Point2[], color:string, depth:number}[]} */
   const polygons = [];
+  /** @param {Point3} point @returns {Point3} */
   function camera([x, y, z]) {
     const dx = x - cx,
       dz = z - cz,
@@ -117,19 +121,22 @@ export function render(canvas, self, riders, time, seed) {
       forward * 0.982 - up * 0.19,
     ];
   }
+  /** @param {Point3} point @returns {Point2} */
   function screen([x, y, z]) {
     return [w / 2 + (x * f) / z, h * 0.48 - (y * f) / z];
   }
+  /** @param {Point3[]} points @param {string} color */
   function poly(points, color) {
     const v = points.map(camera),
       clipped = [];
-    for (let i = 0; i < v.length; i++) {
-      const a = v[i],
-        b = v[(i + 1) % v.length];
+    for (const [i, a] of v.entries()) {
+      const b = /** @type {Point3} */ (v[(i + 1) % v.length]);
       if (a[2] >= 0.7) clipped.push(a);
       if (a[2] >= 0.7 !== b[2] >= 0.7) {
         const t = (0.7 - a[2]) / (b[2] - a[2]);
-        clipped.push(a.map((n, j) => n + t * (b[j] - n)));
+        /** @param {0|1|2} axis */
+        const mix = axis => a[axis] + t * (b[axis] - a[axis]);
+        clipped.push(/** @type {Point3} */ ([mix(0), mix(1), mix(2)]));
       }
     }
     if (clipped.length < 3) return;
@@ -146,23 +153,23 @@ export function render(canvas, self, riders, time, seed) {
       depth: clipped.reduce((sum, p) => sum + p[2], 0) / clipped.length,
     });
   }
+  /** @param {number} x @param {number} z @returns {Point3} */
+  const waterPoint = (x, z) => [x, wave(x, z, time, seed), z];
   const tile = 5,
     ax = Math.floor(cx / tile) * tile,
     az = Math.floor(cz / tile) * tile;
   for (let x = ax - 90; x < ax + 90; x += tile)
     for (let z = az - 90; z < az + 90; z += tile) {
       if ((x - cx) * sx + (z - cz) * sz < -8) continue;
-      const corners = [
-        [x, z],
-        [x + tile, z],
-        [x + tile, z + tile],
-        [x, z + tile],
-      ].map(([x, z]) => [x, wave(x, z, time, seed), z]);
+      /** @type {Ring} */
+      const corners = [waterPoint(x, z), waterPoint(x + tile, z), waterPoint(x + tile, z + tile), waterPoint(x, z + tile)];
       const shade = Math.round(10 * (corners[1][1] - corners[3][1]));
       poly(corners, "rgb(26," + (145 + shade) + "," + (151 + shade) + ")");
     }
   for (const [v, c] of scenery) poly(v, c);
+  /** @type {{px:number, py:number, text:string, color:string, size:number}[]} */
   const labels = [];
+  /** @param {number} x @param {number} y @param {number} z @param {string} text @param {string} color @param {number} size */
   function label(x, y, z, text, color, size) {
     const v = camera([x, y, z]);
     if (v[2] < 1 || v[2] > 85) return;
@@ -178,17 +185,18 @@ export function render(canvas, self, riders, time, seed) {
   for (const g of buoys) {
     const y = wave(g.x, g.z, time, seed),
       color = g.side < 0 ? "#eb673f" : "#9fe75b";
+    /** @type {Point3[]} */
     const base = Array.from({ length: 6 }, (_, i) => [
       g.x + Math.sin((i * Math.PI) / 3) * 0.65,
       y,
       g.z + Math.cos((i * Math.PI) / 3) * 0.65,
     ]);
     base.forEach((v, i) =>
-      poly([v, base[(i + 1) % 6], [g.x, y + 1.6, g.z]], color),
+      poly([v, /** @type {Point3} */ (base[(i + 1) % 6]), [g.x, y + 1.6, g.z]], color),
     );
     label(g.x, y + 2.6, g.z, g.side < 0 ? "◀" : "▶", color, 29);
   }
-  const g = checkpoints[s.next];
+  const g = /** @type {(typeof checkpoints)[number]} */ (checkpoints[s.next]);
   for (const side of [-1, 1]) {
     const x = g.x + g.nz * side * 14,
       z = g.z - g.nx * side * 14;
@@ -214,6 +222,7 @@ export function render(canvas, self, riders, time, seed) {
     const b = rider.state,
       fx = Math.sin(b.yaw),
       fz = Math.cos(b.yaw);
+    /** @param {number} x @param {number} y @param {number} z @returns {Point3} */
     function local(x, y, z) {
       const by = y * Math.cos(b.bank) + x * Math.sin(b.bank),
         bx = x * Math.cos(b.bank) - y * Math.sin(b.bank);
@@ -225,6 +234,7 @@ export function render(canvas, self, riders, time, seed) {
         b.z - bx * fx + pz * fz,
       ];
     }
+    /** @param {Point3[]} v @param {string} c */
     function hull(v, c) {
       poly(
         v.map((p) => local(...p)),
@@ -232,6 +242,7 @@ export function render(canvas, self, riders, time, seed) {
       );
     }
     // Loft the hull through transverse sections. The rub rail follows both chines.
+    /** @type {Point3[]} */
     const sections = [
       [-1.6, 0.68, 0.36],
       [-0.65, 0.85, 0.39],
@@ -240,8 +251,8 @@ export function render(canvas, self, riders, time, seed) {
       [1.95, 0.05, 0.63],
     ];
     for (let i = 1; i < sections.length; i++) {
-      const [az, aw, ah] = sections[i - 1],
-        [bz, bw, bh] = sections[i];
+      const [az, aw, ah] = /** @type {Point3} */ (sections[i - 1]),
+        [bz, bw, bh] = /** @type {Point3} */ (sections[i]);
       for (const side of [-1, 1]) {
         const a = side * aw,
           d = side * bw;
@@ -283,24 +294,17 @@ export function render(canvas, self, riders, time, seed) {
       ],
       "#394d51",
     );
+    /** @param {number} x @param {number} y @param {number} z @param {number} width @param {number} height @param {number} depth @param {string} side */
     function block(x, y, z, width, height, depth, side, top = side) {
-      const ring = (dy) =>
-        [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ].map(([a, b]) => [x + a * width, y + dy, z + b * depth]);
-      const low = ring(0),
-        high = ring(height);
-      for (let i = 0; i < 4; i++)
-        hull([low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i]], side);
+      const low = ring(x, y, z, width, depth), high = ring(x, y + height, z, width, depth);
+      for (const [i, next] of edges)
+        hull([low[i], low[next], high[next], high[i]], side);
       hull(high, top);
     }
     block(0, 0.44, -0.43, 0.34, 0.21, 0.76, "#3b4548", "#555d57");
     block(0, 0.66, 0.68, 0.22, 0.38, 0.27, "#30505a", "#57767b");
     block(0, 1.02, 0.58, 0.55, 0.09, 0.07, "#333f44");
-    const jacket = classes[rider.class] || "#cb9c45";
+    const jacket = classes[rider.class ?? ""] || "#cb9c45";
     for (const side of [-1, 1]) {
       block(side * 0.37, 0.43, -0.23, 0.13, 0.35, 0.32, "#353f49");
       block(side * 0.42, 0.36, -0.57, 0.14, 0.12, 0.19, "#222f36");
@@ -331,7 +335,7 @@ export function render(canvas, self, riders, time, seed) {
   polygons.sort((a, b) => b.depth - a.depth);
   for (const { pts, color } of polygons) {
     ctx.beginPath();
-    ctx.moveTo(...pts[0]);
+    ctx.moveTo(.../** @type {Point2} */ (pts[0]));
     for (const p of pts.slice(1)) ctx.lineTo(...p);
     ctx.closePath();
     ctx.fillStyle = color;

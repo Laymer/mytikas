@@ -51,13 +51,6 @@ import {
   type User,
 } from "./applications.js";
 import { checkMembership, verifyMembership, type Verify } from "./armory.js";
-declare module "express-session" {
-  interface SessionData {
-    userId?: string;
-    authVersion?: number;
-    csrf?: string;
-  }
-}
 declare global {
   namespace Express {
     interface Request {
