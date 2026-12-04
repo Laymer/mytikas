@@ -42,3 +42,5 @@ DEPENDENCY_REVIEW_ACTION="$fixture/action" node --test tests/dependency-review-f
 Activation occurs when the configuration reaches upstream main. Dependabot may open update PRs after its first eligible check. Record the first real update PRs and their existing CI results in the implementation tracker. Rollback removes the configuration and advisory workflow. This milestone changes no runtime, schema or account settings.
 
 The first hosted dependency review on PR #37 passed in six seconds. Its artifact records the reviewed base and head and two added Actions dependencies with zero findings. [GitHub Actions evidence](https://github.com/Mytikas-Monster/mytikas/actions/runs/47329570206)
+
+On PR #37 at f98bc0b, the first WebKit attempt saw one page error mentioning /api/application in the existing roster scenario (expected an empty error list). An unchanged checkout passed that scenario using the CI-pinned WebKit image with loopback fixtures, and the original hosted attempt was retained. [First WebKit attempt](https://github.com/Mytikas-Monster/mytikas/actions/runs/47331658842/job/145036554827)
