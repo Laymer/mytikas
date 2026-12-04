@@ -1,0 +1,49 @@
+name: Test integrity fixtures
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check JavaScript types
+        id: types
+        shell: bash
+        run: |
+          set -o pipefail
+          ./node_modules/.bin/tsc -p tsconfig.test-integrity.json 2>&1 | tee "$RUNNER_TEMP/integrity-types.log"
+      - name: Exercise Git history fixtures
+        id: fixtures
+        if: ${{ !cancelled() && (steps.types.outcome == 'success' || steps.types.outcome == 'failure') }}
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test tests/check-test-integrity.test.mjs tests/test-integrity-approval.test.mjs 2>&1 | tee "$RUNNER_TEMP/integrity-fixtures.tap"
+      - name: Summarize
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TYPES: ${{ steps.types.outcome }}
+          FIXTURES: ${{ steps.fixtures.outcome }}
+        run: |
+          printf 'Head `%s`\n\n| Check | Result |\n| --- | --- |\n| JS types | %s |\n| Git fixtures | %s |\n' \
+            "$HEAD_SHA" "$TYPES" "$FIXTURES" | tee "$RUNNER_TEMP/integrity-summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: test-integrity-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/integrity-summary.md
+            ${{ runner.temp }}/integrity-types.log
+            ${{ runner.temp }}/integrity-fixtures.tap
+          retention-days: 7
