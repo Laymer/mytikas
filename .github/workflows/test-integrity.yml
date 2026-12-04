@@ -1,0 +1,96 @@
+name: Test integrity (advisory)
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  integrity:
+    if: >-
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+      github.event.label.name == 'qa-integrity-approved'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    concurrency:
+      group: test-integrity-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Record reviewed revisions
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-integrity"
+          jq '{action, sender: .sender.login, label: .label.name, number,
+               base: .pull_request.base.sha, head: .pull_request.head.sha}' \
+            "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/test-integrity/event.json"
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Fetch the pull request as Git objects
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          git fetch --no-tags --depth=1 origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Install dependencies from the trusted base lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Evaluate the current owner approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          evidence="$RUNNER_TEMP/test-integrity"
+          endpoint="repos/$GITHUB_REPOSITORY"
+          gh api "$endpoint/pulls/$PR_NUMBER" --jq \
+            '{state, base: {sha: .base.sha}, head: {sha: .head.sha}, labels: [.labels[] | {name}]}' \
+            > "$evidence/current.json"
+          if jq -e '.action == "labeled"' "$GITHUB_EVENT_PATH" >/dev/null; then
+            gh api --paginate --slurp "$endpoint/issues/$PR_NUMBER/events?per_page=100" | jq \
+              '[.[][] | select(.event == "labeled" or .event == "unlabeled") |
+                {id, event, label, actor: (.actor | {id, login}), created_at}]' > "$evidence/label-history.json"
+          else
+            echo '[]' > "$evidence/label-history.json"
+          fi
+          node .github/test-integrity/approval.mjs "$GITHUB_EVENT_PATH" "$evidence" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+
+      - name: Inspect the diff using the trusted base guard
+        run: |
+          node scripts/check-test-integrity.mjs > "$RUNNER_TEMP/test-integrity/report.json"
+
+      - name: Summarize findings
+        if: always()
+        run: |
+          evidence="$RUNNER_TEMP/test-integrity"
+          {
+            echo '### Test integrity'
+            echo "Base \`$BASE_SHA\` · head \`$HEAD_SHA\`"
+            if jq -e '.findings | type == "array"' "$evidence/report.json" >/dev/null 2>&1; then
+              jq -r '"Findings: \(.findings | length). Owner override: \(.override)."' "$evidence/report.json"
+              echo
+              # Indented JSON keeps contributor-controlled paths out of Markdown markup.
+              jq -ac '({error} | select(.error != null)), .findings[:100][]' "$evidence/report.json" | sed 's/^/    /'
+            else
+              echo 'The guard did not produce findings. See the failed step and evidence artifact.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: test-integrity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/test-integrity/
+          retention-days: 7
+          if-no-files-found: error

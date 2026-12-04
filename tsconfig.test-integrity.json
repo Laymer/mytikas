@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": [
+    ".github/test-integrity/**/*.mjs",
+    "scripts/check-test-integrity.mjs",
+    "tests/check-test-integrity.test.mjs",
+    "tests/test-integrity-approval.test.mjs"
+  ]
+}
