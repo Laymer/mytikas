@@ -1,0 +1,85 @@
+name: Racing adequacy (advisory)
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  racing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [racing-node, racing-browser]
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      options: --init --shm-size=1g
+    defaults:
+      run:
+        shell: runuser -u pwuser --preserve-environment -- env HOME=/home/pwuser bash -e -o pipefail {0}
+    env:
+      TZ: UTC
+      FC_SEED: '1'
+      PBT_RUNS: ${{ github.event_name == 'schedule' && '5000' || '200' }}
+      GROUP: ${{ matrix.group }}
+      COVERAGE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Install dependencies for the unprivileged test user
+        shell: bash
+        run: |
+          npm ci
+          chown -R pwuser:pwuser "$GITHUB_WORKSPACE"
+      - if: matrix.group == 'racing-node'
+        run: |
+          ./node_modules/.bin/tsc -p tsconfig.racing-node.json
+          ./node_modules/.bin/tsc --noEmit --allowJs --checkJs --target es2023 --module nodenext --skipLibCheck --esModuleInterop --allowImportingTsExtensions tests/racing-coverage.test.mjs tests/racing-browser.mjs src/session.d.ts qa/racing/*.mjs
+          node --test tests/racing-coverage.test.mjs
+          npm run coverage:racing:node
+      - if: matrix.group == 'racing-browser'
+        env:
+          BROWSER: chromium
+          FRONTEND_COVERAGE: '1'
+          RACING_COVERAGE: '1'
+        run: |
+          ./node_modules/.bin/tsc -p tsconfig.racing-browser.json
+          npm run test:browser
+          npm run test:roster:browser
+          npm run test:landing:browser
+          node --import tsx tests/racing-browser.mjs
+          npm run coverage:racing:browser
+      - id: floors
+        run: npm run coverage:racing:check -- "$GROUP" | tee "coverage/$GROUP/floors.log"
+      - if: always()
+        shell: bash
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            printf '### %s\n\nOutcome **%s**. Seed %s, %s configured model cases.\n\n' "$GROUP" "$RESULT" "$FC_SEED" "$PBT_RUNS"
+            if [[ -f "coverage/$GROUP/floors.log" ]]; then sed 's/^/    /' "coverage/$GROUP/floors.log"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            coverage/${{ matrix.group }}
+            coverage/frontend*/coverage-summary.json
+            coverage/raw/frontend/*.json
+            test-results/
+          retention-days: 7

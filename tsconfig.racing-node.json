@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src/session.d.ts", "racing/server.js", "racing/rooms.js", "racing/assets/course.js", "tests/racing-model.test.mjs"]
+}

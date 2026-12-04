@@ -6,12 +6,17 @@ import { render } from "./view.js";
 const base = "/api/racing",
   keys = new Set(),
   pointers = new Map();
-let me,
-  socket,
-  snap,
-  previous,
-  received = 0,
-  local,
+/** @type {import("../types.js").Person} */
+let me;
+/** @type {WebSocket | {readyState?: undefined, close?: undefined} | null} */
+let socket = null;
+/** @type {import("../types.js").Snapshot | null} */
+let snap = null;
+/** @type {import("../types.js").Snapshot | null} */
+let previous = null;
+/** @type {import("../types.js").DisplayRider | null} */
+let local = null;
+let received = 0,
   practice = false,
   practiceTime = 0,
   seed = 0,
@@ -22,9 +27,11 @@ let me,
   lastFrame = performance.now(),
   accumulator = 0,
   signature = "";
+/** @param {string} verb */
 const mutate = (verb, data = {}) => api(base + "/" + verb, data);
 function input() {
   const held = new Set([...keys, ...pointers.values()]);
+  /** @param {string} a @param {string} b */
   const down = (a, b) => Number(held.has(a) || held.has(b));
   return {
     steer: down("ArrowRight", "d") - down("ArrowLeft", "a"),
@@ -45,7 +52,7 @@ function sendInput() {
     lastSent = encoded;
   }
 }
-for (const type of ["keydown", "keyup"])
+for (const type of /** @type {const} */ (["keydown", "keyup"]))
   window.addEventListener(type, (e) => {
     if (
       $("#water").hidden ||
@@ -66,7 +73,7 @@ for (const type of ["keydown", "keyup"])
     else keys.delete(e.key);
     sendInput();
   });
-for (const b of document.querySelectorAll("[data-key]")) {
+for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("[data-key]"))) {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, b.dataset.key);
@@ -78,6 +85,7 @@ for (const b of document.querySelectorAll("[data-key]")) {
   };
 }
 window.addEventListener("blur", release);
+/** @param {boolean} water */
 function show(water, room = false) {
   $("#lobby").hidden = water || room;
   $("#room").hidden = !room;
@@ -133,7 +141,7 @@ async function connect() {
   const pending = {};
   socket = pending;
   try {
-    const { ticket } = await mutate("ticket");
+    const { ticket } = await api("/api/racing/ticket", {});
     if (socket !== pending) return;
     const url = new URL(base + "/socket", location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
@@ -143,6 +151,7 @@ async function connect() {
     lastSent = "";
     ws.onmessage = (e) => {
       if (socket !== ws) return;
+      /** @type {import("../types.js").Snapshot | null} */
       const next = JSON.parse(e.data);
       if (!next) {
         reset();
@@ -232,7 +241,9 @@ async function connect() {
     fail(e);
   }
 }
-function fail(e) {
+/** @param {unknown} reason */
+function fail(reason) {
+  const e = /** @type {Error & {status?: number}} */ (reason);
   if (e.status === 401 || e.status === 403) {
     reset();
     location.replace("/account.html");
@@ -263,20 +274,25 @@ $("#create").onclick = async () => {
     fail(e);
   }
 };
+/** @param {import("../types.js").DisplayRider} p */
 function rank(p) {
   const s = p.state,
-    g = checkpoints[s.next];
+    g = /** @type {(typeof checkpoints)[number]} */ (checkpoints[s.next]);
   return p.retired
     ? -Infinity
     : s.finished
-      ? 1e7 - p.time
+      ? 1e7 - /** @type {number} */ (p.time)
       : (s.lap * checkpoints.length + (s.next || checkpoints.length)) * 1000 -
         Math.hypot(s.x - g.x, s.z - g.z);
 }
+/** @param {number} now */
 function frame(now) {
   const elapsed = Math.min(0.12, (now - lastFrame) / 1000);
   lastFrame = now;
-  if (local && !$("#water").hidden) {
+  const player = local;
+  if (player && (practice || snap) && !$("#water").hidden) {
+    // All multiplayer frames have a snapshot. Practice reads its local clock.
+    const room = /** @type {import("../types.js").Snapshot} */ (snap);
     const racing = practice || snap?.phase === "race";
     accumulator += elapsed;
     while (accumulator >= stepTime) {
@@ -284,29 +300,29 @@ function frame(now) {
       if (racing) {
         if (practice) practiceTime += stepTime;
         step(
-          local.state,
+          player.state,
           input(),
           practice
             ? practiceTime
-            : snap.tick * stepTime + (now - received) / 1000 - accumulator,
-          practice ? seed : snap.seed,
+            : room.tick * stepTime + (now - received) / 1000 - accumulator,
+          practice ? seed : room.seed,
         );
       }
     }
     const alpha = Math.min(1, (now - received) / 100);
     const riders = practice
-      ? [local]
-      : snap.riders.map((p) => {
-          if (p.id === me.id) return local;
+      ? [player]
+      : room.riders.map((p) => {
+          if (p.id === me.id) return player;
           const old = previous?.riders.find((r) => r.id === p.id)?.state;
           const state = { ...p.state };
           if (old) {
-            for (const k of ["x", "y", "z", "yaw", "bank", "pitch"])
+            for (const k of /** @type {const} */ (["x", "y", "z", "yaw", "bank", "pitch"]))
               state[k] = old[k] + alpha * (state[k] - old[k]);
           }
           return { ...p, state };
         });
-    const s = local.state,
+    const s = player.state,
       buoy = buoys[s.buoy];
     const position =
       [...riders]
@@ -329,7 +345,7 @@ function frame(now) {
         ? String(
             Math.max(
               1,
-              Math.ceil((snap.start - snap.now - now + received) / 1000),
+              Math.ceil((/** @type {number} */ (snap.start) - snap.now - now + received) / 1000),
             ),
           )
         : s.finished
@@ -337,10 +353,10 @@ function frame(now) {
           : "";
     render(
       $("canvas"),
-      local,
+      player,
       riders.filter((p) => !p.retired),
-      practice ? practiceTime : snap.tick * stepTime + (now - received) / 1000,
-      practice ? seed : snap.seed,
+      practice ? practiceTime : room.tick * stepTime + (now - received) / 1000,
+      practice ? seed : room.seed,
     );
   }
   requestAnimationFrame(frame);

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": [],
+    "paths": {
+      "/common.js": ["./racing/browser-common.d.ts"],
+      "/roster.js": ["./racing/browser-roster.d.ts"]
+    }
+  },
+  "include": ["racing/assets/**/*.js"]
+}
