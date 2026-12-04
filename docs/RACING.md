@@ -1,0 +1,18 @@
+# Mytikas Wave rules for review
+
+P18.5 decision Q6. These proposals describe the multiplayer game at upstream revision `21dddff`. Each row is pending owner confirmation. The existing scenarios cover some boundaries. The proposed model and new assertions will use the confirmed rules.
+
+| Rule | Proposed player-visible behavior |
+| --- | --- |
+| 1. Entry and capacity | An activated or activation-exempt account with a joined guild application can play. A rider can occupy one room. Only lobbies accept new riders, up to eight seats including the host. A new rider starts unready. |
+| 2. Host and readiness | The creator hosts. If the host leaves, the first remaining rider in room order becomes host. The last departure removes the room. Starting requires the host, at least two riders, and every rider connected and ready. |
+| 3. Countdown and laps | Start schedules a three-second countdown. Racing begins at the scheduled instant. Each rider completes three laps by crossing successive flagged gates forward. Crossing the start/finish line increments a lap only after the preceding gates. Passing buoys on the indicated side builds power. |
+| 4. Disconnect and reconnect | Disconnect clears readiness and controls. The seat survives until an update observes 30 seconds continuously away. Reconnecting before that removal restores the seat and resets the input sequence. Departure in the lobby frees a seat. After the countdown starts, a departing unfinished rider retires and a prior finisher keeps their time. |
+| 5. Race deadline and early completion | Results begin at the first qualifying update. The race ends when every rider has finished or retired, at 600 seconds from the scheduled start, or at 90 seconds after the first finish, whichever comes first. The time cutoffs include their exact boundary. |
+| 6. Results and ties | Finishers rank by increasing simulation finish time. Riders finishing on the same tick keep starting-grid order. Unfinished riders appear after all finishers, also in grid order, as retired. All connected riders see the same order. |
+| 7. Tickets and connections | A session may obtain one current ticket valid for 15 seconds. A new ticket replaces the previous one. A successful connection consumes the ticket. An expired or reused ticket, wrong origin, or second simultaneous connection is refused before a socket is established. An established connection closes with code 1008 when verified membership or session access ends. |
+| 8. Controls | For a seated, active rider, malformed JSON text closes the connection with code 1007. A valid control message has a strictly increasing safe-integer sequence, steering in {-1, 0, 1}, and throttle and brake in {0, 1}. Out-of-range fields and stale sequences leave the last accepted input in effect. Binary frames and input from unseated or retired riders are ignored. |
+
+The game page describes three laps, ordered flags and buoy power. The room implementation supplies timing, membership of rooms and result ordering. The server supplies account eligibility, ticket and input handling. [Game instructions](../racing/game.html) · [Room transitions](../racing/rooms.js) · [Server](../racing/server.js) · [Course](../racing/assets/course.js)
+
+Existing scenarios exercise an eight-rider lobby, host transfer, retirement at the disconnect boundary, the race and finish-window deadlines, and finisher ordering. The access suite covers tickets, duplicate connections, reconnect, logout and guild membership removal. The browser suite completes a race with two riders. [Room and course scenarios](../tests/racing.mjs) · [Access scenarios](../tests/racing-access.mjs) · [Browser scenario](../tests/racing-browser.mjs)
