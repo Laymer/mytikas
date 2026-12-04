@@ -24,4 +24,13 @@ The clean run with the truncated Armory case took 9 minutes 25 seconds under con
 * On an isolated Git fixture with development-only floors, an actual changed delivery-source run took 89.04 s and reported six kills and two compile rejections. A mapped racing-test-only change selected both racing modules and passed the three-suite preflight in 172.79 s. The fixture's synthetic floors are excluded from this branch.
 * Exact development pins for the three Stryker 10.1.1 packages ran under Node 24. The scoped transitive overrides for minimatch, glob and qs resolved install-time audit findings. The resulting full and production audits had zero findings. Existing production coverage and its floors retain their own CI check.
 
-The full pre-correction racing population has 450 mutants. Its dry run took about 140 s. The browser was selected for 409 mutants. Preserve that historical measurement independently of the corrected room and test sources from PR #40. Promotion also requires an accepted survivor ledger and eligible hosted runs.
+## Racing measurement before the cutoff fix
+
+The full trial took 35 minutes 15 seconds. The dry run took about 140 seconds and selected the browser for 409 of 450 mutants. The two measured source files match `7a86ff7`. All three test files match the mutation branch at `1a64fc7`, including its browser instrumentation. Report SHA-256 `0fbf8617fb6c7bf870254085968cc48784f5d537c2f032c894e09d1e7b6114a5`.
+
+| Module | Killed | Survived | Timed out | Uncovered |
+| --- | ---: | ---: | ---: | ---: |
+| `racing/assets/course.js` | 155 | 98 | 3 | 10 |
+| `racing/rooms.js` | 126 | 38 | 19 | 1 |
+
+PR #40 changed the room simulation cutoff. Establishing a racing baseline still requires a full trial on the corrected sources with the model properties, followed by review of individual survivors. Advisory promotion also requires eligible hosted runs.
