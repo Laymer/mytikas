@@ -52,6 +52,7 @@ test("Fleet membership, host and clock follow the lobby and countdown rules", ()
       const expected = members.get(seat);
       const rider = room.riders.find(p => p.id === String(seat) && !p.left);
       if (kind === "join") {
+        if (expected) assert.throws(() => fleet.enter(person(seat), null, clock));
         if (scheduled === undefined && members.size > 0 && members.size < 8 && !expected) {
           fleet.enter(person(seat), room.id, clock);
           members.set(seat, { ready: false, expires: clock + 30000 });
@@ -125,6 +126,10 @@ test("race results rank finish ticks and preserve grid order for ties and retire
       for (const [i, rider] of grid.entries())
         if (outcomes[i] === tick) Object.assign(rider.state, { lap: 2, next: 0, x: 0, z: -0.1, yaw: 0, speed: 14 });
       fleet.update(3000 + Math.ceil(tick * 1000 / 30));
+      // Some finishers leave before the other riders cross. They retain their
+      // times and rank. The last grid rider stays to receive the final snapshot.
+      for (const [i, rider] of grid.entries())
+        if (outcomes[i] === tick && i % 2 === 0 && i < grid.length - 1) fleet.leave(room, rider);
     }
     const expected = [1, 2, 3, 0].flatMap(tick => outcomes.flatMap((outcome, seat) =>
       outcome === tick ? [[String(seat), tick ? tick * (1 / 30) : undefined, tick === 0]] : []));
