@@ -34,7 +34,7 @@
   font: bold .67rem/1 Arial,sans-serif; text-transform: none; letter-spacing: 0; cursor: crosshair;
 }
 .rank-calendar td:has(.rank-slot + .rank-slot) .rank-slot { height: .825rem; outline: 1px dotted #626d61; outline-offset: -1px; }
-.rank-timeline td:nth-child(6n+2) .rank-slot { border-left: 1px solid #82917c5c; }
+.rank-timeline td:nth-child(3n+2) .rank-slot { border-left: 1px solid #82917c5c; }
 .rank-calendar .rank-slot[data-rank] { border-block: 2px solid #90ab98; }
 .rank-calendar .rank-slot[data-rank="1"] { border-color: var(--window); }
 .rank-calendar .rank-start { border-left: 2px solid #90ab98; border-radius: 3px 0 0 3px; }

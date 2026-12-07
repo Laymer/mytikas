@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as fc from "fast-check";
 import { checkProperty } from "./fc-setup.js";
-import { buildCalendarWeek, currentWednesday } from "../../src/raid-calendar.js";
+import { buildCalendarWeek, currentWednesday, HOUR } from "../../src/raid-calendar.js";
 import { weekHolidays } from "../../src/raid-holidays.js";
 
 const day = 86_400_000;
@@ -67,6 +67,32 @@ test("half-hour slots cover the real instants across the autumn overlap and spri
     [["overlap", 196]], [["overlap", 197]], [["overlap", 198]], [["overlap", 199]],
     [["gap", 195]], [["gap", 196]],
   ] });
+});
+
+// USER-MANUAL.md, Plan a raid week: guild views count whole hours. The same two weeks in
+// hourly steps keep both 02:00 hours in Budapest and skip New York's 02:00.
+test("hourly slots cover the real instants across the autumn overlap and spring gap", () => {
+  const hourly = { overlap: { ...transitions.overlap, length: 169 }, gap: { ...transitions.gap, length: 167 } };
+  const overlap = buildCalendarWeek(hourly.overlap.week, hourly.overlap.zone, HOUR);
+  const gap = buildCalendarWeek(hourly.gap.week, hourly.gap.zone, HOUR);
+  const kind = fc.constantFrom("overlap" as const, "gap" as const);
+  const slot = kind.chain(kind => fc.tuple(fc.constant(kind), fc.integer({ min: 0, max: hourly[kind].length - 1 })));
+  const formula = fc.property(slot, ([kind, index]) => {
+    const t = hourly[kind];
+    const actual = kind === "overlap" ? overlap : gap;
+    const start = Date.parse(t.start);
+    const instant = start + index * HOUR;
+    const hours = instant < Date.parse(t.change) ? t.before : t.after;
+    const civil = new Date(instant + hours * 3_600_000).toISOString();
+    assert.equal(actual.slots.length, t.length);
+    assert.equal(actual.end, new Date(start + t.length * HOUR).toISOString());
+    assert.deepEqual(actual.slots[index], {
+      start: new Date(instant).toISOString(), day: (Date.parse(civil.slice(0, 10)) - Date.parse(t.week)) / day,
+      time: civil.slice(11, 16), offset: `GMT${hours > 0 ? "+" : ""}${hours}`,
+    });
+  });
+  // Europe repeats 02:00 at indices 98 and 99; New York jumps from 01:00 to 03:00 at 98.
+  checkProperty(formula, { examples: [[["overlap", 98]], [["overlap", 99]], [["gap", 97]], [["gap", 98]]] });
 });
 
 // docs/RAID-HOLIDAYS.md selects the English country-level public/substitute rules in

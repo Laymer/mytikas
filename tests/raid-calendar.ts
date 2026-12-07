@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildCalendarWeek, currentWednesday, rankWindows } from "../src/raid-calendar.js";
+import { buildCalendarWeek, currentWednesday, HOUR, rankWindows } from "../src/raid-calendar.js";
 
 const guild = "Europe/Budapest";
 const us = "America/New_York";
@@ -28,6 +28,23 @@ assert.equal(buildCalendarWeek("2026-03-04", guild).slots.length, 336);
 const nepal = buildCalendarWeek("2026-03-04", "Asia/Kathmandu");
 assert.deepEqual(nepal.slots[0], {start:"2026-03-03T18:15:00.000Z", day:0, time:"00:00", offset:"GMT+5:45"});
 assert.equal(nepal.slots.at(-1)?.day, 6);
+
+// Guild views use whole hours: the same weeks, including the repeated and the skipped hour.
+const euFallHours = buildCalendarWeek("2026-10-21", guild, HOUR);
+assert.equal(euFallHours.slots.length, 169);
+assert.deepEqual([euFallHours.start, euFallHours.end], [euFall.start, euFall.end]);
+assert.deepEqual(euFallHours.slots.filter(s => s.day === 4 && s.time === "02:00"), [
+  {start: "2026-10-25T00:00:00.000Z", day: 4, time: "02:00", offset: "GMT+2"},
+  {start: "2026-10-25T01:00:00.000Z", day: 4, time: "02:00", offset: "GMT+1"},
+]);
+const euSpringHours = buildCalendarWeek("2026-03-25", guild, HOUR);
+assert.equal(euSpringHours.slots.length, 167);
+assert.equal(euSpringHours.slots.some(s => s.day === 4 && s.time === "02:00"), false);
+assert.equal(buildCalendarWeek("2026-11-25", guild, HOUR).slots.length, 168);
+// Local hours stay whole in half-hour zones; a half-hour clock change cannot be shown hourly.
+assert.equal(buildCalendarWeek("2026-03-04", "Asia/Kolkata", HOUR).slots.every(s => s.time.endsWith(":00")), true);
+assert.throws(() => buildCalendarWeek("2026-09-30", "Australia/Lord_Howe", HOUR), RangeError);
+assert.equal(buildCalendarWeek("2026-09-30", "Australia/Lord_Howe").slots.length, 335);
 
 const week = buildCalendarWeek("2026-11-25", guild);
 const from = (start: string, blocks: number) => new Set(
@@ -76,4 +93,23 @@ const foldRanked = rankWindows(euFall.start, euFall.end, acrossFold, new Date("2
 assert.equal(foldRanked.best?.end, "2026-10-25T02:00:00.000Z");
 assert.equal(foldRanked.counts.length,338);
 assert.deepEqual(euFall.slots.filter((_,index) => foldRanked.counts[index]).map(s=>s.time),["02:00","02:30","02:00","02:30"]);
+
+// Hourly guild views count whole hours and only start windows on the hour.
+const hourly = rankWindows(week.start, week.end, players, beforeWeek, HOUR);
+assert.equal(hourly.counts.length, 168);
+assert.deepEqual([hourly.best, hourly.alternative], [ranked.best, ranked.alternative]);
+assert.deepEqual(hourly.counts.filter(n => n > 0), [4,3,1,1]);
+const ongoingHourly = rankWindows(week.start, week.end, players, new Date("2026-11-26T21:00:00.001Z"), HOUR);
+assert.deepEqual([ongoingHourly.best?.start, ongoingHourly.best?.count], ["2026-11-26T22:00:00.000Z", 1]);
+assert.equal(ongoingHourly.alternative, null);
+const halfPast = new Map([["late", from("2026-11-26T18:30:00Z", 4)]]);
+assert.equal(rankWindows(week.start, week.end, halfPast, beforeWeek).best?.start, "2026-11-26T18:30:00.000Z");
+const halfPastHourly = rankWindows(week.start, week.end, halfPast, beforeWeek, HOUR);
+assert.equal(halfPastHourly.best, null);
+assert.deepEqual(halfPastHourly.counts.filter(n => n > 0), [1]);
+const foldHourly = rankWindows(euFall.start, euFall.end, acrossFold, new Date("2026-10-01T00:00:00Z"), HOUR);
+assert.equal(foldHourly.counts.length, 169);
+assert.equal(foldHourly.best?.end, "2026-10-25T02:00:00.000Z");
+assert.deepEqual(euFallHours.slots.filter((_, index) => foldHourly.counts[index]).map(s => s.time + " " + s.offset),
+  ["02:00 GMT+2", "02:00 GMT+1"]);
 console.log("Raid calendar and recommendation checks passed");

@@ -27,26 +27,26 @@ export async function checkCalendarEdges(page: Page) {
   }
 
   // The suggestions calendar follows Budapest's clock, including missing and
-  // repeated half hours. Focus moves in real time through the autumn fold.
+  // repeated hours. Focus moves in real time through the autumn fold.
   const rankedSlots = page.locator("#ranked-calendar .rank-slot");
   await openWeek("2026-03-25", "Europe/Budapest");
-  await expect(rankedSlots).toHaveCount(334);
+  await expect(rankedSlots).toHaveCount(167);
   await openWeek("2026-10-21", "Europe/Budapest");
-  await expect(rankedSlots).toHaveCount(338);
+  await expect(rankedSlots).toHaveCount(169);
   const instant = (start: string) => page.locator(`#ranked-calendar .rank-slot[data-start="${start}"]`);
-  await instant("2026-10-25T00:30:00.000Z").focus();
+  await instant("2026-10-25T00:00:00.000Z").focus();
   await page.keyboard.press("ArrowRight");
   await expect(instant("2026-10-25T01:00:00.000Z")).toBeFocused();
 
   await openWeek("2026-02-25", "America/New_York");
-  await cell(4,"02:30").click();
+  await cell(4,"02:00").click();
   await cell(4,"03:00").click();
   await save();
   await page.locator("#next").click();
-  await expect(grid.locator(".slot")).toHaveCount(334);
-  await expect(grid.locator("td.empty")).toHaveCount(2);
+  await expect(grid.locator(".slot")).toHaveCount(167);
+  await expect(grid.locator("td.empty")).toHaveCount(1);
   await page.locator("#copy").click();
-  await expect(cell(4,"02:30")).toHaveCount(0);
+  await expect(cell(4,"02:00")).toHaveCount(0);
   await expect(cell(4,"03:00")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("#selection")).toContainText("Review 1");
   await save();
@@ -65,8 +65,8 @@ export async function checkCalendarEdges(page: Page) {
   });
   await page.locator("#guild-week").selectOption("2026-10-28");
   await changedWeek;
-  await expect(grid.locator(".slot")).toHaveCount(338);
-  const fold = cell(4,"01:30");
+  await expect(grid.locator(".slot")).toHaveCount(169);
+  const fold = cell(4,"01:00");
   await expect(fold).toHaveCount(2);
   await expect(fold.first()).toHaveAccessibleName(/GMT-4/);
   await expect(fold.last()).toHaveAccessibleName(/GMT-5/);
@@ -77,7 +77,7 @@ export async function checkCalendarEdges(page: Page) {
   await page.locator("#next").click();
   await page.locator("#copy").click();
   await expect(page.locator("#selection")).toContainText("Review 1");
-  await expect(cell(4,"01:30")).toHaveAttribute("aria-pressed","false");
+  await expect(cell(4,"01:00")).toHaveAttribute("aria-pressed","false");
   await expect(cell(4,"03:00")).toHaveAttribute("aria-pressed","true");
   await save();
 
@@ -101,7 +101,7 @@ export async function checkCalendarEdges(page: Page) {
   await page.locator("#reload").click();
   await expect(planner).toBeEnabled();
   await expect(mixed).toHaveCount(2);
-  const first = cell(0,"17:30"), second = cell(0,"18:00");
+  const first = cell(0,"17:00"), second = cell(0,"18:00");
   await first.click();
   await expect(first).toHaveAttribute("aria-pressed","true");
   await first.click();

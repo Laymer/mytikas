@@ -111,6 +111,16 @@ button:disabled {
 .secondary {
   background: transparent;
 }
+/* The one action a section is built around, such as saving the raid agenda. */
+button.primary {
+  background: var(--gold);
+  border-color: #e2c48f;
+  color: #16130d;
+  font-weight: bold;
+}
+button.primary:hover {
+  background: #d4b178;
+}
 .toolbar {
   display: flex;
   flex-wrap: wrap;

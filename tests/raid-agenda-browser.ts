@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { Client, type harness } from "./harness.js";
 import { checkCalendarEdges } from "./raid-calendar-browser.js";
 
@@ -29,6 +29,9 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   };
   await changeSession();
   await expect(page.locator("#signin")).toBeVisible();
+  // Shortcuts stay inert while the planner is hidden.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.locator("#planner")).toBeHidden();
   await expect(page.getByRole("link", { name: "Raid availability" })).toHaveCount(0);
   await changeSession(player.cookie);
   await expect(page.getByRole("link", { name: "Raid availability" })).toBeVisible();
@@ -46,31 +49,205 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.locator("#zone").selectOption("America/New_York");
   await enabled();
   const slot = (day: number, time: string) => page.locator(`.slot[data-day="${day}"][data-time="${time}"]`).first();
+  const pressed = page.locator(".slot[aria-pressed=true]");
+  const hourLabel = (hour: number) => page.locator(`.hour-fill[data-hour="${hour}"]`);
+  const dayLabel = (day: number) => page.locator(`.day-fill[data-fill-day="${day}"]`);
+  const scroller = page.locator("#grid-scroll");
+  const centre = async (target: Locator) => {
+    await target.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+    const box = (await target.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  // Drag with a mouse; `during` runs before the button is released.
+  const drag = async (from: Locator, to: Locator, during?: () => Promise<void>) => {
+    const a = await centre(from), b = (await to.boundingBox())!;
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+    await during?.();
+    await page.mouse.up();
+  };
+  // Touch gestures are dispatched as pointer events so hold timing stays exact in every engine.
+  // Coordinates are read when each event fires, so a scroll still settling cannot move the target.
+  const touch = (type: string, target: Locator, { id = 7, dx = 0 } = {}) => target.evaluate((element, [type, id, dx]) => {
+    const box = element.getBoundingClientRect();
+    const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: "touch",
+      isPrimary: id === 7, clientX: box.left + box.width / 2 + dx, clientY: box.top + box.height / 2, button: 0 });
+    (type === "pointerdown" ? element : window).dispatchEvent(event);
+  }, [type, id, dx] as const);
+  const cancelled = (type: string) => page.locator("#agenda").evaluate((agenda, type) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    agenda.querySelector(".slot")!.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, type);
+
   const first = slot(0, "10:00");
-  await page.locator("#range").click();
-  await first.click();
-  await slot(1, "10:30").click();
-  await expect(page.locator("#selection")).toContainText("same day");
-  await slot(0, "11:30").click();
-  await expect(page.locator(".slot[aria-pressed=true]")).toHaveCount(4);
-  await page.locator("#range").click();
+  // Spreadsheet affordances: a cell cursor, and hovering lights up the row and day headings.
+  await expect(first).toHaveCSS("cursor", "cell");
+  await expect(page.locator(".agenda-bar #save")).toHaveClass(/primary/);
+  await first.hover();
+  await expect(hourLabel(10)).toHaveClass(/is-hover/);
+  await expect(dayLabel(0)).toHaveClass(/is-hover/);
+  await hourLabel(12).hover();
+  await expect(page.locator(".slot.is-hover")).toHaveCount(7);
+  await page.locator("#week-label").hover();
+  await expect(page.locator("#agenda .is-hover")).toHaveCount(0);
+
+  // A drag paints the rectangle across days; starting on a filled hour clears instead.
+  await drag(first, slot(1, "11:00"), async () => {
+    await expect(page.locator(".paint-fill")).toHaveCount(4);
+    await expect(pressed).toHaveCount(0);
+  });
+  await expect(pressed).toHaveCount(4);
+  await expect(page.locator("#selection")).toContainText("4 hours selected. Unsaved changes.");
+  await expect(page.locator(".agenda-bar")).toHaveClass(/is-dirty/);
+  await drag(slot(1, "10:00"), slot(1, "11:00"), async () => {
+    await expect(page.locator(".paint-clear")).toHaveCount(2);
+  });
+  await expect(pressed).toHaveCount(2);
+  await drag(slot(0, "13:00"), slot(0, "14:00"), async () => {
+    await expect(page.locator(".paint-fill")).toHaveCount(2);
+    expect(await cancelled("contextmenu")).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".paint-fill")).toHaveCount(0);
+  });
+  await expect(page.locator("#selection")).toContainText("Selection cancelled.");
+  await expect(pressed).toHaveCount(2);
+  expect(await cancelled("contextmenu")).toBe(false);
+  await slot(0, "13:00").click({ button: "right" });
+  await expect(pressed).toHaveCount(2);
+
+  // Shift+click repeats the last change up to another cell; Undo and Ctrl/Cmd+Z step back.
+  await slot(0, "13:00").click();
+  await slot(0, "15:00").click({ modifiers: ["Shift"] });
+  await expect(pressed).toHaveCount(5);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pressed).toHaveCount(3);
+  await expect(page.locator("#selection")).toContainText("Last change undone.");
+  await page.locator("#undo").click();
+  await expect(pressed).toHaveCount(2);
+
+  // Hour and day headings fill whole rows and days, by click or by drag.
+  await hourLabel(20).click();
+  await expect(pressed).toHaveCount(9);
+  await hourLabel(20).click();
+  await expect(pressed).toHaveCount(2);
+  await drag(hourLabel(20), hourLabel(21), async () => {
+    await expect(page.locator(".paint-fill")).toHaveCount(14);
+  });
+  await expect(pressed).toHaveCount(16);
+  await page.locator("#undo").click();
+  await dayLabel(1).click();
+  await expect(pressed).toHaveCount(26);
+  await page.locator("#clear").click();
+  await expect(pressed).toHaveCount(0);
+  await expect(page.locator("#selection")).toContainText("Week cleared.");
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pressed).toHaveCount(2);
+
+  // Dragging near the grid's edge scrolls it.
+  await scroller.evaluate(element => {
+    element.scrollIntoView({ block: "end", behavior: "instant" });
+    element.scrollTop = 0;
+  });
+  const edge = (await scroller.boundingBox())!, column = (await first.boundingBox())!;
+  await page.mouse.move(column.x + column.width / 2, edge.y + edge.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(column.x + column.width / 2, edge.y + edge.height - 8, { steps: 3 });
+  await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(20);
+  await page.mouse.up();
+  await expect(pressed).not.toHaveCount(2);
+  await page.locator("#undo").click();
+  await expect(pressed).toHaveCount(2);
+
+  // Touch: a tap toggles; holding first paints; a quick swipe scrolls instead of painting.
+  await slot(0, "13:00").tap();
+  await expect(slot(0, "13:00")).toHaveAttribute("aria-pressed", "true");
+  await slot(0, "13:00").tap();
+  await expect(pressed).toHaveCount(2);
+  const a = slot(0, "13:00"), b = slot(1, "14:00");
+  await centre(a);
+  await touch("pointerdown", a);
+  await touch("pointermove", a, { dx: 30 });
+  await touch("pointerup", a, { dx: 30 });
+  await expect(pressed).toHaveCount(2);
+  await touch("pointerdown", a);
+  // A second finger restarts the gesture.
+  await touch("pointerdown", a, { id: 8 });
+  expect(await cancelled("touchmove")).toBe(false);
+  // After the hold the touched hour previews, and the page stops scrolling under the finger.
+  await expect(page.locator(".paint-fill")).toHaveCount(1);
+  expect(await cancelled("touchmove")).toBe(true);
+  await touch("pointermove", b, { id: 8 });
+  await expect(page.locator(".paint-fill")).toHaveCount(4);
+  await touch("pointerup", b, { id: 8 });
+  await expect(pressed).toHaveCount(6);
+  await touch("pointerdown", a);
+  await touch("pointercancel", a);
+  await expect(pressed).toHaveCount(6);
+  await page.locator("#undo").click();
+  await expect(pressed).toHaveCount(2);
+
   await first.focus();
   await page.keyboard.press("ArrowDown");
-  await expect(slot(0, "10:30")).toBeFocused();
+  await expect(slot(0, "11:00")).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(slot(1, "10:30")).toBeFocused();
+  await expect(slot(1, "11:00")).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowLeft");
   await expect(first).toBeFocused();
   await page.keyboard.press("Space");
   await expect(first).toHaveAttribute("aria-pressed", "false");
   await page.keyboard.press("Space");
+  // Shift+arrow carries the current state into the next hour.
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(slot(1, "10:00")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(slot(1, "10:00")).toHaveAttribute("aria-pressed", "false");
+  // Arrow keys reach the hour and day headings, which toggle whole rows and days.
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(hourLabel(10)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(hourLabel(10)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(hourLabel(11)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(slot(0, "11:00")).toBeFocused();
+  await slot(0, "00:00").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(dayLabel(0)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dayLabel(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(pressed).toHaveCount(26);
+  await page.keyboard.press("Enter");
+  await expect(pressed).toHaveCount(2);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Escape");
+  await expect(dayLabel(1)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(slot(1, "00:00")).toBeFocused();
+  await slot(6, "23:00").focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await expect(slot(6, "23:00")).toBeFocused();
   const preference = page.locator("#preferences input").first();
   await preference.uncheck();
-  await preference.check();
+  // Undo is ignored inside form fields, but the button restores raid sizes too.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(preference).not.toBeChecked();
+  await page.locator("#undo").click();
+  await expect(preference).toBeChecked();
   await page.locator("#scope").selectOption("dated");
-  await page.locator("#save").click();
+  // The save bar stays pinned while the grid scrolls past it.
+  await page.locator("#agenda tbody tr").nth(23).evaluate(row => row.scrollIntoView({ block: "end", behavior: "instant" }));
+  expect(await page.locator(".agenda-bar").evaluate(bar => Math.round(bar.getBoundingClientRect().top))).toBe(0);
+  await expect(page.locator("#save")).toBeInViewport();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(page.locator("#selection")).toContainText("Availability saved.");
+  await expect(page.locator("#undo")).toBeDisabled();
   const week = await preference.getAttribute("data-week");
   const savedEndpoint = "/api/raid-availability/week?week=" + week;
   const stored = (await player.request(savedEndpoint)).data;
@@ -95,7 +272,8 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.locator("#next").click();
   await expect(page.locator(".slot[aria-pressed=true]")).toHaveCount(0);
   await page.locator("#copy").click();
-  await expect(page.locator(".slot[aria-pressed=true]")).toHaveCount(4);
+  await expect(page.locator(".slot[aria-pressed=true]")).toHaveCount(2);
+  await expect(page.locator("#selection")).toContainText("Previous week copied. 2 hours selected.");
   page.once("dialog", d => d.dismiss());
   await page.locator("#copy").click();
   page.once("dialog", d => d.accept());
@@ -129,9 +307,8 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   const ranks = page.locator("#raids ol > li[data-rank]");
   const calendar = page.locator("#ranked-calendar");
   await expect(ranks).toHaveCount(1);
-  await page.locator("#range").click();
-  await slot(0, "12:00").click();
-  await slot(0, "15:30").click();
+  await drag(slot(0, "12:00"), slot(0, "15:00"));
+  await expect(page.locator("#selection")).toContainText("6 hours selected.");
   await page.locator(`#preferences input[data-week="${week}"][value="40"]`).uncheck();
   await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
@@ -142,17 +319,20 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await expect(card(1)).toContainText("1st choice");
   await expect(card(2)).toContainText("Alternative 1");
   await expect(card(3)).toContainText("Alternative 2");
-  for (const rank of [1, 2, 3]) await expect(block(rank)).toHaveCount(4);
+  for (const rank of [1, 2, 3]) await expect(block(rank)).toHaveCount(2);
 
   await block(2).first().hover();
   await expect(card(2)).toHaveClass(/is-active/);
-  await expect(calendar.locator('.rank-active[data-rank="2"]')).toHaveCount(4);
+  await expect(calendar.locator('.rank-active[data-rank="2"]')).toHaveCount(2);
   await expect(inspector).toContainText("1 available for the full two hours");
 
   await card(3).getByRole("button").focus();
-  await expect(calendar.locator('.rank-active[data-rank="3"]')).toHaveCount(4);
+  await expect(calendar.locator('.rank-active[data-rank="3"]')).toHaveCount(2);
   await card(1).getByRole("button").hover();
-  await expect(calendar.locator('.rank-active[data-rank="1"]')).toHaveCount(4);
+  await expect(calendar.locator('.rank-active[data-rank="1"]')).toHaveCount(2);
+  // One member of ten colours an hour at the lowest level; the legend runs to the raid size.
+  await expect(block(1).first()).toHaveClass(/rank-heat-1/);
+  await expect(calendar.locator(".rank-scale")).toHaveAttribute("aria-label", "0 to 10 or more available");
   await block(3).first().tap();
   await expect(card(3)).toHaveClass(/is-active/);
   await block(2).first().focus();
@@ -205,7 +385,13 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await expect(page.locator("#raids")).toContainText("11 available · 1 extra");
   await block(1).first().tap();
   await expect(inspector).toContainText("11 available for the full two hours");
-  await expect(inspector).toContainText("12 available this half hour");
+  await expect(inspector).toContainText("12 available this hour");
+  await expect(block(1).first()).toHaveClass(/rank-heat-4/);
+  expect(await page.evaluate(async () => {
+    const module = "/ranked-calendar.js";
+    const { heatLevel } = await import(module);
+    return [[0, 10], [1, 10], [4, 10], [7, 10], [9, 10], [10, 10], [12, 10]].map(([count, target]) => heatLevel(count, target));
+  })).toEqual([0, 1, 2, 3, 3, 4, 4]);
   await page.locator("#suggestion-size").selectOption("20");
   await expect(page.locator("#raids")).toContainText("20 available · full raid");
   await page.unroute("**/api/raid-availability/suggestions?*");
@@ -241,6 +427,12 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   const available = page.locator("#overlap-grid button").filter({hasText:/^1$/}).first();
   await available.hover();
   await expect(page.locator("#overlap-inspect")).toContainText("Agenda Browser");
+  await expect(page.locator("#overlap-grid tbody tr")).toHaveCount(24);
+  await page.locator("#overlap-size").selectOption("10");
+  await expect(page.locator("#overlap-inspect")).toContainText("reach 10 players");
+  await expect(available).toHaveClass("heat-1");
+  await page.locator("#overlap-size").selectOption("");
+  await expect(page.locator("#overlap-inspect")).toContainText("every eligible member");
   await count.tap();
   await expect(page.locator("#overlap-inspect")).toContainText("No members available");
   await available.tap();

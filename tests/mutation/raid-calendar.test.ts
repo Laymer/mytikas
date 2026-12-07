@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCalendarWeek, currentWednesday, rankWindows } from "../../src/raid-calendar.js";
+import { buildCalendarWeek, currentWednesday, HOUR, rankWindows } from "../../src/raid-calendar.js";
 
 test("the week chooser refuses unusable dates and accepts named zones containing a hyphen", () => {
   // tests/raid-calendar.ts covers named zones, strict civil dates and Wednesday-only week selection.
@@ -38,4 +38,28 @@ test("historical raid suggestions remain available at and after the end of the g
     assert.deepEqual(rankWindows(start, end, members, new Date(now)).best,
       { start, end: "2026-11-25T02:00:00.000Z", count: 1, userIds: ["member"] });
   }
+});
+
+test("hourly guild views refuse half-hour clock changes and start windows on whole hours", () => {
+  // USER-MANUAL.md "Plan a raid week": guild views and suggestions use whole hours.
+  assert.throws(() => buildCalendarWeek("2026-09-30", "Australia/Lord_Howe", HOUR),
+    e => e instanceof RangeError && e.message.trim().length > 0);
+  assert.equal(buildCalendarWeek("2026-09-30", "Australia/Lord_Howe").slots.at(-1)?.time, "23:30");
+  assert.deepEqual(buildCalendarWeek("2026-11-25", "UTC", HOUR).slots.slice(0, 2).map(s => s.start),
+    ["2026-11-25T00:00:00.000Z", "2026-11-25T01:00:00.000Z"]);
+  const start = "2026-11-25T00:00:00.000Z";
+  const end = "2026-12-02T00:00:00.000Z";
+  const halves = (from: number, count: number) =>
+    new Set(Array.from({ length: count }, (_, n) => new Date(Date.parse(start) + (from + n) * 1_800_000).toISOString()));
+  // Two hours from 00:30 and from 01:00: half-hour views prefer 00:30, hourly views can only use 01:00.
+  const players = new Map([["late", halves(1, 4)], ["long", halves(2, 4)]]);
+  const ranked = rankWindows(start, end, players, new Date(start), HOUR);
+  assert.equal(ranked.counts.length, 168);
+  assert.deepEqual(ranked.counts.slice(0, 4), [0, 2, 1, 0]);
+  assert.deepEqual(ranked.windows.map(w => [w.start, w.end, w.count]), [
+    ["2026-11-25T01:00:00.000Z", "2026-11-25T03:00:00.000Z", 1],
+  ]);
+  assert.deepEqual(rankWindows(start, end, players, new Date(start)).windows.map(w => [w.start, w.count]), [
+    ["2026-11-25T00:30:00.000Z", 1],
+  ]);
 });

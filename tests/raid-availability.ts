@@ -73,8 +73,9 @@ try {
   const options = suggested.raids;
   for (const raid of options) {
     assert.equal(raid.counts.length,suggested.calendar.slots.length);
+    // Guild views count whole Budapest hours: the eight selected half hours form four hours.
     assert.deepEqual(suggested.calendar.slots.filter((_: any,i: number) => raid.counts[i]).map((s: any) => s.start),
-      raid.size === 20 ? [] : selected);
+      raid.size === 20 ? [] : selected.filter((_, i) => i % 2 === 0));
     assert.deepEqual(raid.windows, [raid.best,raid.alternative].filter(Boolean));
     for (const window of raid.windows) assert.deepEqual(Object.keys(window).sort(), ["count","end","start"]);
   }
@@ -117,7 +118,10 @@ try {
     return response.data.calendar.slots.filter((s: any) => s.count);
   };
   const names = await roster(following);
-  assert.equal(names.length, 4);
+  assert.equal(names.length, 2);
+  const hourly = (await admin.request(overlap + following)).data;
+  assert.equal(hourly.calendar.slots.length, 168);
+  assert.equal(hourly.eligible, 1);
   assert.equal(names[0].start, "2035-03-16T00:00:00.000Z"); // US has changed clocks, Budapest has not.
   for (const slot of names) { assert.equal(slot.count, 1); assert.deepEqual(slot.names, ["Agenda Raider"]); }
   assert.deepEqual(await roster(following, "&size=20"), names);
@@ -133,7 +137,7 @@ try {
   assert.deepEqual(await roster(following), []);
   assert.deepEqual(await counts(following), [0,0,0]);
   assert.deepEqual(await counts(third), [0,1,0]);
-  assert.equal((await roster(third)).length, 4);
+  assert.equal((await roster(third)).length, 2);
   // An earlier change to the usual schedule leaves the future vacation in place.
   const current = (await user.request(editor)).data;
   await user.request(editor, {...post(current, current.slots), scope:"recurring"});

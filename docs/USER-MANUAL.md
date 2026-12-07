@@ -62,13 +62,21 @@ your normal application login.
 
 ## Plan a raid week
 
-Open **Raid Availability** after signing in. Check the displayed time zone, choose a week, and mark the half hours when you can play. Save **This and following weeks** for your usual hours. Choose **This week only** for a dated exception. Changing the time zone displays your saved availability at the corresponding local times.
+Open **Raid Availability** after signing in. Check the displayed time zone, choose a week, and mark the hours when you can play:
 
-Choose the raid sizes you would play. All three sizes start selected. The guild resets on Wednesday at midnight in Budapest, which can be Tuesday evening in North America. Check the guild-week dates when setting preferences near the reset.
+- Click an hour to fill it, or drag across hours and days to fill a block. Start a drag on a filled hour to clear instead.
+- Click or drag the hour and day headings to fill or clear whole rows or days. Shift+click repeats your last change up to another hour.
+- On a touch screen, tap to toggle an hour, or hold briefly and then drag. A quick swipe scrolls the grid.
+- With a keyboard, use the arrow keys to move, Space to toggle and Shift+arrow keys to extend.
+- **Undo** (Ctrl+Z or ⌘Z) steps back one change; **Clear week** empties the grid. A ½ mark means only part of that hour is saved, for example after a change to a zone with a half-hour offset.
 
-For confirmed guild members, **Suggested raid times** appears above the editor. Choose a raid size to see the first choice and up to two non-overlapping alternatives. The times are ranked by how many players can attend the full two hours. Earlier starts win ties.
+The bar at the top of **My agenda** stays visible while you scroll. It shows how many hours are selected and whether changes are unsaved. Save **This and following weeks** for your usual hours, or choose **This week only** for a dated exception, then choose **Save availability** (Ctrl+S or ⌘S). Changing the time zone displays your saved availability at the corresponding local times.
 
-Hover, focus, or tap a ranked time to highlight its full window on the read-only Budapest calendar. Inspect a half-hour cell for its own headcount. Use the arrow keys to move between cells. Admins can also see attendee names and edit a player's agenda.
+Choose the raid sizes you would play above the grid. All three sizes start selected. The guild resets on Wednesday at midnight in Budapest, which can be Tuesday evening in North America. Check the guild-week dates when setting preferences near the reset.
+
+For confirmed guild members, **Suggested raid times** appears above the editor. Choose a raid size to see the first choice and up to two non-overlapping alternatives. The times start on the hour in Budapest and are ranked by how many players can attend the full two hours. Earlier starts win ties.
+
+Hover, focus, or tap a ranked time to highlight its full window on the read-only Budapest calendar. Inspect an hour for its own headcount; the darkest colour means the hour has enough players for the chosen raid size. Use the arrow keys to move between hours. Admins can also see attendee names and edit a player's agenda.
 
 ## Review applications as staff
 
