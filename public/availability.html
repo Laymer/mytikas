@@ -17,7 +17,7 @@
     <nav aria-label="Main navigation"><a href="/">The summit</a><a href="/fighters.html">Our fighters</a><a href="/account.html">Your account</a></nav>
   </header>
   <main class="portal" id="workspace">
-    <div class="portal-intro"><h1>Raid availability</h1><p>Choose the half hours you can raid this week.</p></div>
+    <div class="portal-intro"><h1>Raid availability</h1><p>Choose the hours you can raid this week.</p></div>
     <p id="message" role="alert" tabindex="-1" hidden></p>
     <p id="signin" hidden><a href="/account.html">Sign in</a> to open your weekly agenda.</p>
     <fieldset id="planner" hidden>
@@ -37,7 +37,7 @@
         <div class="week-navigation"><button id="overlap-prev" type="button">Previous guild week</button><strong id="overlap-week"></strong><button id="overlap-next" type="button">Next guild week</button></div>
         <label>Raid size <select id="overlap-size"><option value="">All eligible members</option><option value="10">10 players</option><option value="20">20 players</option><option value="40">40 players</option></select></label>
         <p id="overlap-inspect" role="status"></p>
-        <div class="agenda-scroll"><table id="overlap-grid" aria-label="Half-hour attendance in Europe/Budapest"></table></div>
+        <div class="agenda-scroll"><table id="overlap-grid" aria-label="Hourly attendance in Europe/Budapest"></table></div>
       </details>
       <section id="admin-picker" class="card" hidden>
         <h2>Edit an agenda</h2>
@@ -46,20 +46,26 @@
         </form>
         <div id="matches"></div>
       </section>
-      <section class="card">
-        <h2 id="owner">My agenda</h2>
+      <section class="card agenda-card" aria-labelledby="owner">
+        <div class="agenda-bar">
+          <div class="agenda-title"><h2 id="owner">My agenda</h2><p id="selection" role="status"></p></div>
+          <div class="agenda-actions">
+            <label>Save for <select id="scope"><option value="recurring">This and following weeks</option><option value="dated">This week only</option></select></label>
+            <button id="save" type="button" class="primary" aria-keyshortcuts="Control+S Meta+S">Save availability</button>
+            <button id="reload" type="button" class="secondary">Reload week</button>
+            <button type="button" id="restore" class="secondary" hidden>Restore usual schedule</button>
+          </div>
+        </div>
         <div class="week-navigation"><button id="previous" type="button">Previous week</button><strong id="week-label"></strong><button id="next" type="button">Next week</button></div>
         <label for="zone">Agenda time zone</label><select id="zone"></select>
         <p id="zone-hint" class="meta">Saved times stay at the same instant when you change zones.</p>
-        <div class="planner-controls"><button type="button" id="copy">Copy previous week’s hours</button><button type="button" id="range" aria-pressed="false">Select a range</button></div>
+        <div class="planner-controls"><button type="button" id="copy">Copy previous week’s hours</button><button type="button" id="undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button><button type="button" id="clear">Clear week</button></div>
         <p id="source"></p>
-        <p id="grid-hint">Tap a cell to toggle it. To fill or clear several half hours, select a range and choose its first and last cells in one day. Use arrow keys to move and Space to select. A half mark (½) means only part of the block is available.</p>
+        <div id="preferences"></div>
+        <p id="grid-hint">Click or drag across hours to fill them; start on a filled hour to clear instead. Click or drag the hour and day headings to fill whole rows or days, and Shift+click to repeat your last change up to another cell. On a touch screen, tap to toggle an hour, or hold briefly and then drag. With a keyboard, arrow keys move, Space toggles and Shift+arrow keys extend. A half mark (½) means only part of that hour is available.</p>
         <div id="grid-scroll" class="agenda-scroll" role="region" aria-label="Weekly availability" tabindex="0">
           <table id="agenda" aria-describedby="grid-hint"><thead></thead><tbody></tbody></table>
         </div>
-        <p id="selection" role="status"></p>
-        <div id="preferences"></div>
-        <div class="planner-controls"><label>Save for <select id="scope"><option value="recurring">This and following weeks</option><option value="dated">This week only</option></select></label><button id="save" type="button">Save availability</button><button id="reload" type="button">Reload week</button><button type="button" id="restore" hidden>Restore usual schedule</button></div>
       </section>
     </fieldset>
     <noscript>Enable JavaScript to manage your raid availability.</noscript>

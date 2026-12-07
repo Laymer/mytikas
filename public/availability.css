@@ -15,11 +15,6 @@
 :is(#agenda, #overlap-grid) thead th { position: sticky; top: 0; z-index: 2; background: #26302d; padding: .55rem .25rem; }
 :is(#agenda, #overlap-grid) th:first-child { position: sticky; left: 0; width: 4.4rem; background: #25302e; }
 :is(#agenda, #overlap-grid) thead th:first-child { z-index: 3; }
-#agenda .slot { display: block; min-height: 32px; width: 100%; border: 0; border-radius: 0; margin: 0; padding: .25rem; line-height: 1.4; background: #141c1c; }
-#agenda .slot[aria-pressed="true"], #range[aria-pressed="true"] { background: #345b46; color: white; }
-#agenda .slot[aria-pressed="mixed"] { background: repeating-linear-gradient(120deg,#345b46,#345b46 4px,#19251e 4px,#19251e 8px); }
-#agenda .slot:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-#agenda .range-start { box-shadow: inset 0 0 0 2px var(--gold); }
 #agenda td.empty { background: repeating-linear-gradient(45deg,#1b201e,#1b201e 3px,#38403c 3px,#38403c 5px); color: white; }
 #preferences fieldset { border: 1px solid #59645d; margin: .75rem 0; padding: .65rem 1rem; }
 #preferences label { display: inline-flex; align-items: center; gap: .4rem; margin: .4rem .9rem .4rem 0; }
@@ -66,4 +61,62 @@
   .choice-zone { grid-column: 1 / -1; }
   .choice-count { grid-column: 1 / -1; margin-top: .2rem; }
   #raids small { grid-column: 1 / -1; margin-top: .15rem; }
+}
+
+/* My agenda: the save bar stays pinned while the member scrolls through the week. */
+.agenda-card { --pad: 28px; }
+.agenda-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 1.5rem; padding: 1rem var(--pad);
+  background: #13191a; border-bottom: 1px solid #ba965c59; box-shadow: 0 12px 16px -14px #000;
+}
+.agenda-title { min-width: 0; }
+.card .agenda-title h2 { margin: 0; }
+.agenda-bar #selection { margin: .25rem 0 0; color: #b6beba; }
+.agenda-bar.is-dirty #selection { color: var(--text); }
+.agenda-bar.is-dirty #selection::before { content: "●"; margin-right: .45rem; color: var(--gold); }
+.agenda-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.portal .agenda-actions label { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.portal .agenda-actions select { width: auto; padding: .6rem; }
+#planner .agenda-actions button { margin: 0; }
+#save { padding-inline: 1.6rem; font-size: 13px; }
+.agenda-bar.is-dirty #save { box-shadow: 0 0 0 3px #ba965c66; }
+#grid-scroll { max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem); }
+
+/* Spreadsheet grid: click or drag to paint hours, headings fill rows and days. */
+#agenda { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#agenda thead th { padding: .2rem; }
+#agenda tbody th { padding: 0 .2rem; }
+#agenda .slot { display: block; width: 100%; min-height: 30px; margin: 0; padding: .2rem; border: 0; border-radius: 0;
+  background: #141c1c; color: var(--text); line-height: 1.4; text-transform: none; letter-spacing: 0;
+  cursor: cell; touch-action: manipulation; }
+#agenda .slot + .slot { border-top: 1px dotted #6b766f; }
+#agenda .slot[aria-pressed="true"] { background: #345b46; color: white; }
+#agenda .slot[aria-pressed="mixed"] { background: repeating-linear-gradient(120deg,#345b46,#345b46 4px,#19251e 4px,#19251e 8px); }
+#agenda .slot:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+#agenda :is(.hour-fill, .day-fill) { display: block; width: 100%; min-height: 30px; margin: 0; padding: .25rem; border: 0; border-radius: 3px;
+  background: transparent; color: inherit; font: bold .86rem/1.4 Arial, sans-serif; text-transform: none; letter-spacing: 0;
+  cursor: pointer; touch-action: manipulation; }
+#agenda :is(.hour-fill, .day-fill):focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+/* Hover only follows a mouse, so touch screens never keep a stale highlight. */
+#agenda[data-pointer="mouse"] .slot:hover { box-shadow: inset 0 0 0 2px var(--gold); filter: brightness(1.35); }
+#agenda[data-pointer="mouse"] :is(.hour-fill, .day-fill):hover, #agenda :is(.hour-fill, .day-fill).is-hover { background: #4a4029; color: #fff3d6; }
+#agenda .slot.is-hover { box-shadow: inset 0 0 0 1px #ba965c99; }
+#agenda .slot.paint-fill { background: #4b8a63; color: white; box-shadow: inset 0 0 0 2px #c9f0d5; filter: none; }
+#agenda .slot.paint-clear { background: repeating-linear-gradient(135deg,#40201f 0 4px,#141c1c 4px 8px); color: #f3d6d6;
+  box-shadow: inset 0 0 0 2px #e0a3a3; filter: none; }
+
+@media (max-width: 800px) { .agenda-card { --pad: 20px; } }
+@media (max-width: 600px) {
+  .agenda-card { --pad: 1rem; }
+  .agenda-bar { gap: .45rem; padding-block: .6rem; }
+  .card .agenda-title h2 { font-size: 1.5rem; }
+  .agenda-bar #selection { margin: 0; font-size: .82rem; }
+  .agenda-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; gap: .45rem; }
+  .portal .agenda-actions label { grid-column: 1 / -1; }
+  .portal .agenda-actions select { flex: 1; min-width: 0; padding: .45rem; }
+  #save { grid-column: 1 / -1; }
+  #planner .agenda-actions button { min-height: 40px; padding: .5rem; }
+  #grid-scroll { max-height: calc(100vh - 13rem); max-height: calc(100dvh - 13rem); }
 }
