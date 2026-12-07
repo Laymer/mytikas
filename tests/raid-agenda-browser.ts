@@ -179,6 +179,10 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   // After the hold the touched hour previews, and the page stops scrolling under the finger.
   await expect(page.locator(".paint-fill")).toHaveCount(1);
   expect(await cancelled("touchmove")).toBe(true);
+  // The first finger's release and cancel belong to the abandoned gesture.
+  await touch("pointerup", a);
+  await touch("pointercancel", a);
+  await expect(page.locator(".paint-fill")).toHaveCount(1);
   await touch("pointermove", b, { id: 8 });
   await expect(page.locator(".paint-fill")).toHaveCount(4);
   await touch("pointerup", b, { id: 8 });
