@@ -173,7 +173,8 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   // A second finger restarts the gesture.
   await touch("pointerdown", a.x, a.y, 8);
   expect(await cancelled("touchmove")).toBe(false);
-  await page.waitForTimeout(450);
+  // After the hold the touched hour previews, and the page stops scrolling under the finger.
+  await expect(page.locator(".paint-fill")).toHaveCount(1);
   expect(await cancelled("touchmove")).toBe(true);
   await touch("pointermove", b.x + b.width / 2, b.y + b.height / 2, 8);
   await expect(page.locator(".paint-fill")).toHaveCount(4);
