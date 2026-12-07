@@ -68,11 +68,13 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
     await page.mouse.up();
   };
   // Touch gestures are dispatched as pointer events so hold timing stays exact in every engine.
-  const touch = (type: string, x: number, y: number, id = 7) => page.evaluate(([type, x, y, id]) => {
-    const target = type === "pointerdown" ? document.elementFromPoint(x, y)! : window;
-    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id,
-      pointerType: "touch", isPrimary: id === 7, clientX: x, clientY: y, button: 0 }));
-  }, [type, x, y, id] as const);
+  // Coordinates are read when each event fires, so a scroll still settling cannot move the target.
+  const touch = (type: string, target: Locator, { id = 7, dx = 0 } = {}) => target.evaluate((element, [type, id, dx]) => {
+    const box = element.getBoundingClientRect();
+    const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: "touch",
+      isPrimary: id === 7, clientX: box.left + box.width / 2 + dx, clientY: box.top + box.height / 2, button: 0 });
+    (type === "pointerdown" ? element : window).dispatchEvent(event);
+  }, [type, id, dx] as const);
   const cancelled = (type: string) => page.locator("#agenda").evaluate((agenda, type) => {
     const event = new Event(type, { bubbles: true, cancelable: true });
     agenda.querySelector(".slot")!.dispatchEvent(event);
@@ -164,24 +166,25 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await expect(slot(0, "13:00")).toHaveAttribute("aria-pressed", "true");
   await slot(0, "13:00").tap();
   await expect(pressed).toHaveCount(2);
-  const a = await centre(slot(0, "13:00")), b = (await slot(1, "14:00").boundingBox())!;
-  await touch("pointerdown", a.x, a.y);
-  await touch("pointermove", a.x + 30, a.y);
-  await touch("pointerup", a.x + 30, a.y);
+  const a = slot(0, "13:00"), b = slot(1, "14:00");
+  await centre(a);
+  await touch("pointerdown", a);
+  await touch("pointermove", a, { dx: 30 });
+  await touch("pointerup", a, { dx: 30 });
   await expect(pressed).toHaveCount(2);
-  await touch("pointerdown", a.x, a.y);
+  await touch("pointerdown", a);
   // A second finger restarts the gesture.
-  await touch("pointerdown", a.x, a.y, 8);
+  await touch("pointerdown", a, { id: 8 });
   expect(await cancelled("touchmove")).toBe(false);
   // After the hold the touched hour previews, and the page stops scrolling under the finger.
   await expect(page.locator(".paint-fill")).toHaveCount(1);
   expect(await cancelled("touchmove")).toBe(true);
-  await touch("pointermove", b.x + b.width / 2, b.y + b.height / 2, 8);
+  await touch("pointermove", b, { id: 8 });
   await expect(page.locator(".paint-fill")).toHaveCount(4);
-  await touch("pointerup", b.x + b.width / 2, b.y + b.height / 2, 8);
+  await touch("pointerup", b, { id: 8 });
   await expect(pressed).toHaveCount(6);
-  await touch("pointerdown", a.x, a.y);
-  await touch("pointercancel", a.x, a.y);
+  await touch("pointerdown", a);
+  await touch("pointercancel", a);
   await expect(pressed).toHaveCount(6);
   await page.locator("#undo").click();
   await expect(pressed).toHaveCount(2);
