@@ -2,7 +2,7 @@ import type { Express, Request, RequestHandler } from "express";
 import type { PoolClient } from "pg";
 import { assertRole } from "./applications.js";
 import { transaction, type Pool } from "./db.js";
-import { buildCalendarWeek, currentWednesday, rankWindows } from "./raid-calendar.js";
+import { buildCalendarWeek, currentWednesday, HOUR, rankWindows } from "./raid-calendar.js";
 import { weekHolidays } from "./raid-holidays.js";
 import { rosterAccess } from "./rosters.js";
 import { HttpError, uuid } from "./validation.js";
@@ -182,6 +182,8 @@ export function installRaidAvailability(app: Express, pool: Pool, authenticated:
       else if (!(await rosterAccess(c, req.user!.id)))
         throw new HttpError(403, "Confirmed membership is required to view raid suggestions.");
       const { week, calendar } = resolveWeek(req.query.week, guildZone);
+      // Guild views use whole Budapest hours; member coverage is still measured per half hour.
+      const hours = buildCalendarWeek(week, guildZone, HOUR);
       const actor = (await c.query("SELECT role FROM users WHERE id=$1", [req.user!.id])).rows[0];
       const members = await c.query<{ user_id: string; character_name: string; sizes: number[]; units: Date[] }>(
         `SELECT a.user_id, min(a.character_name) AS character_name, raid_effective_sizes(a.user_id,$1) AS sizes,
@@ -197,27 +199,27 @@ export function installRaidAvailability(app: Express, pool: Pool, authenticated:
       for (const member of members.rows) {
         names.set(member.user_id, member.character_name);
         const units = new Set(member.units.map(t => t.getTime()));
-        const slots = new Set(calendar.slots.filter(slot => {
-          const t = Date.parse(slot.start);
-          return units.has(t) && units.has(t + quarter);
-        }).map(slot => slot.start));
+        const covered = (start: string, quarters: number) =>
+          Array.from({ length: quarters }, (_, k) => Date.parse(start) + k * quarter).every(t => units.has(t));
         if (overlap && (filter === undefined || member.sizes.includes(filter))) {
-          for (const slot of slots) {
-            const attendees = attendance.get(slot) ?? [];
+          for (const slot of hours.slots) {
+            if (!covered(slot.start, 4)) continue;
+            const attendees = attendance.get(slot.start) ?? [];
             attendees.push(member.character_name);
-            attendance.set(slot, attendees);
+            attendance.set(slot.start, attendees);
           }
         }
+        const slots = new Set(calendar.slots.filter(slot => covered(slot.start, 2)).map(slot => slot.start));
         for (const size of member.sizes) pools.get(size)!.set(member.user_id, slots);
       }
-      if (overlap) return {week, holidays: weekHolidays(week), calendar: {...calendar,
-        slots: calendar.slots.map(slot => {
+      if (overlap) return {week, holidays: weekHolidays(week), eligible: members.rows.length, calendar: {...hours,
+        slots: hours.slots.map(slot => {
           const names = (attendance.get(slot.start) ?? []).sort();
           return {...slot, count: names.length, names};
         })}};
       const now = new Date();
-      return { week, calendar, raids: raidSizes.map(size => {
-        const ranked = rankWindows(calendar.start, calendar.end, pools.get(size)!, now);
+      return { week, calendar: hours, raids: raidSizes.map(size => {
+        const ranked = rankWindows(calendar.start, calendar.end, pools.get(size)!, now, HOUR);
         const windows = ranked.windows.map(window => ({
           start: window.start, end: window.end, count: window.count,
           ...(actor.role === "ADMIN" ? { attendees: window.userIds.map(id => names.get(id)!).sort() } : {}),

@@ -1,6 +1,7 @@
 const MINUTE = 60_000;
-const HALF_HOUR = 30 * MINUTE;
-const TWO_HOURS = 4 * HALF_HOUR;
+export const HALF_HOUR = 30 * MINUTE;
+export const HOUR = 2 * HALF_HOUR;
+const TWO_HOURS = 2 * HOUR;
 const DAY = 24 * 60 * MINUTE;
 
 function calendarFormatter(timeZone: string) {
@@ -53,7 +54,8 @@ export interface CalendarSlot {
   offset: string;
 }
 
-export function buildCalendarWeek(wednesday: string, timeZone: string) {
+/** Slots start every `step` from local midnight. Hourly steps need clocks that only change by whole hours. */
+export function buildCalendarWeek(wednesday: string, timeZone: string, step = HALF_HOUR) {
   const midnight = Date.parse(wednesday);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(wednesday) || !Number.isFinite(midnight) ||
       dateLabel(midnight) !== wednesday || new Date(midnight).getUTCDay() !== 3)
@@ -64,8 +66,9 @@ export function buildCalendarWeek(wednesday: string, timeZone: string) {
   const start = localDayStart(wednesday, formatter);
   const end = localDayStart(following, formatter);
   const slots: CalendarSlot[] = [];
-  for (let instant = start; instant < end; instant += HALF_HOUR) {
+  for (let instant = start; instant < end; instant += step) {
     const {date, time, offset} = localParts(formatter, instant);
+    if (step === HOUR && !time.endsWith(":00")) throw new RangeError("Hourly calendars need whole-hour clock changes.");
     slots.push({start: new Date(instant).toISOString(), day: (Date.parse(date) - midnight) / DAY, time, offset});
   }
   return {start: new Date(start).toISOString(), end: new Date(end).toISOString(), slots};
@@ -78,12 +81,16 @@ export interface RaidWindow {
   userIds: string[];
 }
 
-/** Each player supplies the UTC starts of their available 30-minute blocks. */
-export function rankWindows(weekStart: string, weekEnd: string, players: ReadonlyMap<string, ReadonlySet<string>>, now = new Date()) {
+/**
+ * Each player supplies the UTC starts of their available 30-minute blocks.
+ * Counts and candidate window starts advance by `step` from the week start.
+ */
+export function rankWindows(weekStart: string, weekEnd: string, players: ReadonlyMap<string, ReadonlySet<string>>,
+  now = new Date(), step = HALF_HOUR) {
   const start = Date.parse(weekStart);
   const end = Date.parse(weekEnd);
   const earliest = now.getTime() < end ? Math.max(start, now.getTime()) : start;
-  const counts = Array<number>(Math.ceil((end - start) / HALF_HOUR)).fill(0);
+  const counts = Array<number>(Math.ceil((end - start) / step)).fill(0);
   const attendance = new Map<number, string[]>();
   for (const [userId, slots] of players) {
     const instants = [...slots].map(slot => Date.parse(slot)).sort((a, b) => a - b);
@@ -95,10 +102,10 @@ export function rankWindows(weekStart: string, weekEnd: string, players: Readonl
       while (i < instants.length && instants[i]! <= until) {
         until = instants[i++]! + HALF_HOUR;
       }
-      const firstIndex = Math.max(0, Math.ceil((first - start) / HALF_HOUR));
+      const firstIndex = Math.max(0, Math.ceil((first - start) / step));
       const limit = Math.min(until, end);
-      for (let index = firstIndex; start + (index + 1) * HALF_HOUR <= limit; index++) {
-        const t = start + index * HALF_HOUR;
+      for (let index = firstIndex; start + (index + 1) * step <= limit; index++) {
+        const t = start + index * step;
         counts[index] = counts[index]! + 1;
         if (t < earliest || t + TWO_HOURS > limit) continue;
         const available = attendance.get(t);
