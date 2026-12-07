@@ -7,19 +7,24 @@ const instantLabel = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23", timeZone: guildZone, timeZoneName: "shortOffset"
 });
 
+/** Colour level 0–4 against the players needed: level 4 only once an hour reaches `target`. */
+export function heatLevel(count, target) {
+  if (!count) return 0;
+  return count >= target ? 4 : 1 + Math.floor(3 * count / target);
+}
+
 export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) {
   const panel = node("div", undefined, "rank-calendar");
   const legend = node("div", undefined, "rank-legend");
-  const peak = Math.max(0, ...raid.counts);
-  legend.append(node("strong", "Budapest time"), node("span", "Available per half hour"));
+  legend.append(node("strong", "Budapest time"), node("span", "Available per hour"));
   const scale = node("span", undefined, "rank-scale");
-  scale.setAttribute("aria-label", "0 to " + peak + " available");
+  scale.setAttribute("aria-label", "0 to " + raid.size + " or more available");
   scale.append("0");
   for (let level = 0; level <= 4; level++) {
     const swatch = node("i", undefined, "rank-heat-" + level);
     scale.append(swatch);
   }
-  scale.append(String(peak));
+  scale.append(raid.size + "+");
   legend.append(scale);
 
   const scroll = node("div", undefined, "rank-scroll");
@@ -29,7 +34,7 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
   head.append(node("th", "Day"));
   for (let hour = 0; hour < 24; hour += 3) {
     const th = node("th", String(hour).padStart(2, "0") + ":00");
-    th.colSpan = 6;
+    th.colSpan = 3;
     th.scope = "colgroup";
     head.append(th);
   }
@@ -40,9 +45,9 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
     const label = node("th", dayLabel.format(Date.parse(week) + day * 86400000));
     label.scope = "row";
     row.append(label);
-    const halves = [];
-    for (let half = 0; half < 48; half++) halves.push(row.insertCell());
-    cells.push(halves);
+    const hours = [];
+    for (let hour = 0; hour < 24; hour++) hours.push(row.insertCell());
+    cells.push(hours);
   }
 
   const details = node("p", undefined, "rank-inspect");
@@ -58,14 +63,14 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
     const instant = Date.parse(slot.start);
     const count = raid.counts[index];
     const rank = windows.findIndex(w => w.start <= instant && instant < w.end) + 1;
-    const level = peak ? Math.ceil(4 * count / peak) : 0;
+    const level = heatLevel(count, raid.size);
     const button = node("button", undefined, "rank-slot rank-heat-" + level);
     button.type = "button";
     button.tabIndex = -1;
     button.dataset.start = slot.start;
     button.dataset.index = String(index);
     button.dataset.count = String(count);
-    const label = instantLabel.format(instant) + " · " + count + " available this half hour";
+    const label = instantLabel.format(instant) + " · " + count + " available this hour";
     button.setAttribute("aria-label", rank ? label + ". " + windows[rank - 1].text : label);
     if (rank) {
       button.dataset.rank = String(rank);
@@ -75,11 +80,11 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
         button.classList.add("rank-start");
         button.textContent = String(rank);
       }
-      if (instant + 1800000 === window.end) button.classList.add("rank-end");
+      if (instant + 3600000 === window.end) button.classList.add("rank-end");
     }
-    const half = Number(slot.time.slice(0,2)) * 2 + Number(slot.time.slice(3)) / 30;
-    cells[slot.day][half].append(button);
-    slots.push({ button, rank, label, day: slot.day, half });
+    const hour = Number(slot.time.slice(0, 2));
+    cells[slot.day][hour].append(button);
+    slots.push({ button, rank, label, day: slot.day, hour });
   }
 
   // Repeated wall times share one column; each real occurrence has its own button and offset.
@@ -90,7 +95,7 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
   let previousRank = null;
   let tabStop = windows[0]?.buttons[0] ?? slots[0].button;
   tabStop.tabIndex = 0;
-  function highlight(rank, halfHour) {
+  function highlight(rank, hourText) {
     if (previousRank) {
       for (const button of windows[previousRank - 1].buttons) button.classList.remove("rank-active");
     }
@@ -99,8 +104,8 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
       for (const button of window.buttons) button.classList.add("rank-active");
     }
     previousRank = rank;
-    const text = [window?.text, halfHour].filter(Boolean).join(" · ");
-    details.textContent = text || "Inspect a half hour to see how many players are available.";
+    const text = [window?.text, hourText].filter(Boolean).join(" · ");
+    details.textContent = text || "Inspect an hour to see how many players are available.";
   }
   function inspect(button) {
     const slot = slots[Number(button.dataset.index)];
@@ -127,12 +132,12 @@ export function renderRankedCalendar(root, { week, calendar, raid, onInspect }) 
   });
   table.onkeydown = event => {
     const index = Number(event.target.dataset.index);
-    const { day, half } = slots[index];
+    const { day, hour } = slots[index];
     let button;
     if (event.key === "ArrowLeft") button = slots[index - 1]?.button;
     else if (event.key === "ArrowRight") button = slots[index + 1]?.button;
-    else if (event.key === "ArrowUp") button = cells[day - 1]?.[half].firstElementChild;
-    else if (event.key === "ArrowDown") button = cells[day + 1]?.[half].firstElementChild;
+    else if (event.key === "ArrowUp") button = cells[day - 1]?.[hour].firstElementChild;
+    else if (event.key === "ArrowDown") button = cells[day + 1]?.[hour].firstElementChild;
     else return;
     event.preventDefault();
     button?.focus();
