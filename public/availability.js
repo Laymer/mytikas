@@ -292,9 +292,9 @@ function stop() {
   paint = undefined;
   clearTimeout(session.timer);
   cancelAnimationFrame(session.frame);
-  removeEventListener("pointermove", move);
-  removeEventListener("pointerup", finish);
-  removeEventListener("pointercancel", stop);
+  removeEventListener("pointermove", onMove);
+  removeEventListener("pointerup", onUp);
+  removeEventListener("pointercancel", onCancel);
   clearPreview();
   return session;
 }
@@ -311,6 +311,9 @@ function finish() {
   commit(rectangle(session.anchor, session.target), session.mode);
   anchor = { item: session.anchor, mode: session.mode };
 }
+// Only the pointer that started a gesture moves, ends or cancels it; a second finger cannot.
+const own = handler => event => { if (event.pointerId === paint.id) handler(event); };
+const onMove = own(move), onUp = own(finish), onCancel = own(() => stop());
 agenda.addEventListener("pointerdown", event => {
   agenda.dataset.pointer = event.pointerType;
   const item = itemFor(event.target);
@@ -324,13 +327,13 @@ agenda.addEventListener("pointerdown", event => {
   // Keep receiving the release when a mouse drag ends outside the grid; touch is captured already.
   if (event.pointerType === "mouse") agenda.setPointerCapture(event.pointerId);
   // The first cell decides: start on a filled cell, row or day to clear, otherwise fill.
-  paint = { anchor: item, target: item, mode: !filled(rectangle(item, item)), active: event.pointerType !== "touch",
+  paint = { id: event.pointerId, anchor: item, target: item, mode: !filled(rectangle(item, item)), active: event.pointerType !== "touch",
     x0: event.clientX, y0: event.clientY, x: event.clientX, y: event.clientY };
   if (paint.active) preview();
   else paint.timer = setTimeout(() => { paint.active = true; preview(); }, HOLD);
-  addEventListener("pointermove", move);
-  addEventListener("pointerup", finish);
-  addEventListener("pointercancel", stop);
+  addEventListener("pointermove", onMove);
+  addEventListener("pointerup", onUp);
+  addEventListener("pointercancel", onCancel);
 });
 // While a held touch paints, keep the page from scrolling under the finger.
 agenda.addEventListener("touchmove", event => {
