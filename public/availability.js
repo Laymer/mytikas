@@ -168,6 +168,8 @@ function span(item) {
   };
 }
 function rectangle(from, to) {
+  // One repeated clock hour holds two cells; a click marks only the one under the pointer.
+  if (from === to && from.kind === "cell") return [from];
   const a = span(from), b = span(to), list = [];
   for (let day = Math.min(a.days[0], b.days[0]); day <= Math.max(a.days[1], b.days[1]); day++) {
     for (let hour = Math.min(a.hours[0], b.hours[0]); hour <= Math.max(a.hours[1], b.hours[1]); hour++)
