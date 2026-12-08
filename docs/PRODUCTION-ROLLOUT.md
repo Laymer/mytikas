@@ -132,3 +132,11 @@ Arrange a maintenance window with the active deployment operator. Follow the bac
 Run migration 011 as owner, reapply `scripts/runtime-grants.sql`, then start the matched tested web and worker image. Check readiness and sign in under the runtime role. Verify a recurring Thursday appears in the next guild week's admin overlap and member suggestions, a dated cancellation removes it, and restoring the usual schedule brings it back. Confirm an ordinary member cannot open the overlap endpoint. Coordinate traffic reopening with the operator.
 
 For rollback, preserve the upgraded database and coordinate the recovery point with the operator. Restore the verified pre-011 snapshot into fresh storage alongside its matching image and grants. An image-only rollback fails the schema readiness check. Changes made after the snapshot require reconciliation.
+
+## Site designs (migration 012)
+
+Arrange a maintenance window with the active deployment operator. Follow the backup, isolated restore and writer-quiescence procedure above. Migration 012 only creates the empty, append-only `site_theme_events` table and changes no existing rows. Without a row the app serves an empty `/theme.css`, so it looks exactly like the previous release until an admin saves a design.
+
+Run migration 012 as owner, reapply `scripts/runtime-grants.sql`, then start the matched tested web and worker image. Check readiness. Sign in as an admin through the runtime role and confirm **Admin tools · Site design** shows **Current UI** and `/theme.css` is empty. Before reopening traffic, save one alternative design, check that a page restyles, and save **Current UI** again. Coordinate traffic reopening with the operator.
+
+To go back to the previous look, an admin saves **Current UI**; no deployment is needed. A full rollback follows the snapshot procedure above. An image-only rollback after 012 fails the schema readiness check.
