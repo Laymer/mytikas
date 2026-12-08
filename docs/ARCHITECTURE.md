@@ -2,7 +2,7 @@
 
 The public landing origin is `https://mytikas.monster`; the account and API origin is `https://app.mytikas.monster`. Pages contains only landing content. Accounts, staff pages and APIs run together on the laptop. Public PostgreSQL uses a separate Compose project and volume. Normal local and seeded demo configurations remain independent.
 
-`/theme.css` is public and sessionless. It returns the stylesheets of the design an admin chose in `site_theme_events`, and an empty stylesheet for the current UI or when the lookup fails. Designs only restyle the existing markup. The static landing build removes the link, so the landing site keeps its own look.
+`/theme.css` is public and sessionless. It returns the stylesheets of the design an admin chose in `site_theme_events`, and an empty stylesheet for the current UI or when the lookup fails. It is sent `private, no-cache`: browsers revalidate it on every page with its ETag, and the CDN neither stores it nor applies its browser cache TTL. Behind Cloudflare a bare `no-cache` on this `.css` URL reached browsers as `max-age=14400`, which would hold a previous design for up to four hours. Designs only restyle the existing markup. The static landing build removes the link, so the landing site keeps its own look.
 
 Only `/api/availability` permits anonymous, noncredentialed cross-origin reads from the configured landing origin. It must not establish a session. `/api/live` checks the process; `/api/health` checks database/schema readiness. Secure, host-only, HttpOnly, SameSite=Lax session cookies and CSRF checks remain required. Discord review links are configured-origin URLs with an application hash; validated local return paths preserve these through login.
 
