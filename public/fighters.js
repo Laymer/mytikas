@@ -1,5 +1,5 @@
 import { $, api, date, message, node } from "./common.js";
-import { rosterNavigation } from "./roster.js";
+import { rosterNavigation } from "./roster.js?v=account-menu";
 
 api("/api/auth/me").then(rosterNavigation).catch(() => rosterNavigation({}));
 

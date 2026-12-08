@@ -38,6 +38,21 @@ accounts already exist: use the password shown by `demo accounts`. Use the passw
 
 ![Account page showing the sign-in form, application form, and rules acceptance](images/02-sign-in-and-apply.png)
 
+## Find your pages
+
+The top bar shows **The summit**, **Our fighters** and **Your account**. Once you
+sign in, **Your account** becomes **My Tikas**. It still opens Member Home, and its
+menu holds your member pages:
+
+- With a mouse, rest the pointer on **My Tikas**.
+- On a touch screen, or with the keyboard, choose the arrow next to it. Press
+  Escape to close the menu.
+
+The menu lists the pages your account can use: **Mytikas Wave**, **Raid
+availability**, **Mytikas Addon**, **Blacklist** and **Raid Roster**. **Sign out** is
+at the bottom, and the page you are on is marked. Every site design has the same
+menu.
+
 ## Follow your application
 
 For this example, sign in as **submitted@demo.test**. Your account shows your
@@ -62,7 +77,7 @@ your normal application login.
 
 ## Plan a raid week
 
-Open **Raid Availability** after signing in. Check the displayed time zone, choose a week, and mark the hours when you can play:
+After signing in, open **Raid availability** from the **My Tikas** menu. Check the displayed time zone, choose a week, and mark the hours when you can play:
 
 - Click an hour to fill it, or drag across hours and days to fill a block. Start a drag on a filled hour to clear instead.
 - Click or drag the hour and day headings to fill or clear whole rows or days. Shift+click repeats your last change up to another hour.
@@ -224,7 +239,7 @@ Use **Forgot password?** on sign-in to request a reset. The acknowledgement is t
 
 ## Raid Roster
 
-Confirmed members and administrators see **Raid Roster** in account and staff navigation. Moderators need confirmed membership and have read-only roster access. The public landing navigation is unchanged.
+Confirmed members and administrators see **Raid Roster** in the **My Tikas** menu. Moderators need confirmed membership and have read-only roster access. The public landing navigation is unchanged.
 
 The 10, 20 and 40 player rosters always contain five columns. On phones, scroll within each roster to see the remaining columns. Blue means tank, green healer and red DPS; every role also has a text label. Character names use class colors; unknown classes remain assignable.
 
@@ -237,6 +252,6 @@ For a joined member, administrators can enter a review note and select **Remove 
 
 ## Download or publish an addon
 
-Open **Mytikas Addon** to download public files. Signing in with an eligible member account also shows private files and official Olympus releases.
+Public files are on the addon page, `/addon.html`. Visitors who are not signed in have no addon tab in the top bar, so share that link with them. Signed-in members open **Mytikas Addon** from the **My Tikas** menu. Eligible members also see private files and official Olympus releases there.
 
 Administrators can use the **Publish** sidebar. Choose files or a folder, select who can download them, and click **Publish files**. Choose **Olympus release** to submit an installable ZIP for review. Enter the stable version shown in its addon manifest and describe the changes players will see. Use **Refresh status** to find the pull request, GitHub release and CurseForge file ID as they become available. Members can download the original ZIP after publication. Both upload modes offer **Skip checksum verification** for the selected upload.

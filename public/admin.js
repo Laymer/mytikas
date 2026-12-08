@@ -1,4 +1,4 @@
-import { renderRosters, rosterNavigation } from "./roster.js";
+import { renderRosters, rosterNavigation } from "./roster.js?v=account-menu";
 import {
   $,
   node,

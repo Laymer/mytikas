@@ -10,20 +10,101 @@ export const classes = {
   Warlock: "#9482C9",
   Druid: "#FF7D0A",
 };
+// Signed-in members reach their pages from one "My Tikas" menu on the account tab, following the
+// WAI-ARIA disclosure navigation pattern. A resting pointer opens it. Leaving closes it after a pause
+// long enough to cross into the list (WCAG 2.2 SC 1.4.13). Touch and keyboard use the arrow button.
+// Escape, a press outside or moving focus away closes it. Visitors keep the three public tabs.
+let detach = () => {};
 export function rosterNavigation(me) {
   const nav = document.querySelector("header nav");
-  for(const el of nav.querySelectorAll("[data-member-link]")) el.remove();
-  const admin = me.user?.role === "ADMIN";
-  for(const [show,label,url] of [[me.canRace,"Mytikas Wave","/api/racing/play"],[me.user,"Raid availability","/availability.html"],[true,"Mytikas Addon","/addon.html"],[admin,"Blacklist","/blacklist.html"]]){
-    if(show){const a=node("a",label);a.href=url;a.dataset.memberLink="true";nav.append(a);}
+  const account = nav.querySelector('a[href="/account.html"]');
+  detach();
+  nav.append(account);
+  nav.querySelector(".account-menu")?.remove();
+  account.textContent = "Your account";
+  account.removeAttribute("aria-current");
+  if (!me.user) return;
+  const here = location.pathname;
+  const menu = node("div", undefined, "account-menu");
+  const toggle = node("button", undefined, "account-toggle");
+  const list = node("ul", undefined, "account-links");
+  account.textContent = "My Tikas";
+  if (here === "/account.html") account.setAttribute("aria-current", "page");
+  list.id = "account-menu-list";
+  toggle.type = "button";
+  toggle.setAttribute("aria-label", "My Tikas menu");
+  toggle.setAttribute("aria-controls", list.id);
+  const admin = me.user.role === "ADMIN";
+  for (const [show, label, url] of [
+    [me.canRace, "Mytikas Wave", "/api/racing/play"],
+    [true, "Raid availability", "/availability.html"],
+    [true, "Mytikas Addon", "/addon.html"],
+    [admin, "Blacklist", "/blacklist.html"],
+    [me.canViewRosters, "Raid Roster", "/roster.html"],
+  ]) {
+    if (!show) continue;
+    const item = node("li"), link = node("a", label);
+    link.href = url;
+    if (url === here) link.setAttribute("aria-current", "page");
+    item.append(link);
+    list.append(item);
   }
-  nav.querySelector("[data-roster-link]")?.remove();
-  if (me.canViewRosters) {
-    const a = node("a", "Raid Roster");
-    a.href = "/roster.html";
-    a.dataset.rosterLink = "true";
-    nav.append(a);
-  }
+  const last = node("li", undefined, "account-signout");
+  last.append(action("Sign out", async () => {
+    // Some pages load common.js under another URL, so this copy may not hold the CSRF token yet.
+    await api("/api/auth/me");
+    await api("/api/auth/logout", {});
+    location.assign("/account.html");
+  }));
+  list.append(last);
+  menu.append(account, toggle, list);
+  nav.append(menu);
+  let hovered = false, pinned = false, timer;
+  const update = () => {
+    const open = pinned || hovered;
+    toggle.setAttribute("aria-expanded", open);
+    menu.classList.toggle("is-open", open);
+  };
+  const close = () => {
+    clearTimeout(timer);
+    pinned = hovered = false;
+    update();
+  };
+  const rest = (event, delay, value) => {
+    if (event.pointerType === "touch") return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      hovered = value;
+      update();
+    }, delay);
+  };
+  menu.addEventListener("pointerenter", (event) => rest(event, 100, true));
+  menu.addEventListener("pointerleave", (event) => rest(event, 300, false));
+  toggle.addEventListener("click", () => {
+    if (pinned) return close();
+    pinned = true;
+    update();
+  });
+  menu.addEventListener("focusout", (event) => {
+    if (menu.contains(event.relatedTarget)) return;
+    pinned = false;
+    update();
+  });
+  const controller = new AbortController();
+  document.addEventListener("pointerdown", (event) => {
+    if (!menu.contains(event.target)) close();
+  }, { signal: controller.signal });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.classList.contains("is-open")) return;
+    const inside = menu.contains(document.activeElement);
+    close();
+    if (inside) toggle.focus();
+  }, { signal: controller.signal });
+  detach = () => {
+    controller.abort();
+    clearTimeout(timer);
+  };
+  update();
 }
 export async function renderRosters(root, editable = false) {
   const [{ rosters }, membersData] = await Promise.all([

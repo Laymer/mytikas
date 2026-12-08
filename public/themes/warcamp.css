@@ -26,21 +26,24 @@ button.primary, .portal button[type="submit"] { box-shadow: 0 3px 0 #8a5a12; }
 #overlap-grid .heat-4 { color: #220f06; }
 .rank-calendar { --heat-0: #2b1d17; --heat-1: #5a3a14; --heat-2: #8a5a16; --heat-3: #bd8324; --heat-4: #f4c35c; }
 
-/* Phones: navigation moves into thumb reach as a bottom bar. Links past the edge fade out to show it scrolls. */
+/* Phones: navigation moves into thumb reach as a bottom bar. The tabs share its width, and the My Tikas menu opens upward. */
 @media (max-width: 800px) {
   html { scroll-padding-bottom: 100px; }
   body { padding-bottom: 84px; }
   header { padding-bottom: 8px; }
-  header nav { position: fixed; inset: auto 0 0; z-index: 30; width: auto; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-    gap: 6px; padding: 8px 44px calc(8px + env(safe-area-inset-bottom)) 10px;
-    background: var(--head-bg); border-top: 3px solid var(--accent); scroll-padding-inline: 10px 44px; }
-  header nav a { min-height: 56px; padding: 0 14px; background: var(--head-hover); }
+  header nav { position: fixed; inset: auto 0 0; z-index: 30; width: auto; flex-wrap: nowrap;
+    gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); font-size: 13px; letter-spacing: 0;
+    background: var(--head-bg); border-top: 3px solid var(--accent); }
+  header nav > a, header nav .account-menu { flex: 1 1 auto; min-width: 0; }
+  header nav a { min-height: 56px; padding: 0 8px; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; background: var(--head-hover); }
+  .account-menu { gap: 2px; }
+  .account-menu > a { flex: 1 1 auto; }
+  .account-menu .account-toggle { min-height: 56px; background: var(--head-hover); }
+  .account-links { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; }
+  header nav .account-links :is(a, button) { justify-content: flex-start; min-height: 52px; padding: 0 16px; text-align: left; background: none; }
   /* About 9 mm on a common phone: the one-handed thumb target size from Parhi et al. (2006). */
   .portal button, .portal .button, .portal select, .portal input:not([type="checkbox"]) { min-height: 52px; }
-  header::after { content: ""; position: fixed; right: 0; bottom: 0; z-index: 31; width: 44px; height: calc(72px + env(safe-area-inset-bottom));
-    background: linear-gradient(90deg, #3b100e00, var(--head-bg) 70%); pointer-events: none; }
   /* While racing, the touch controls own the bottom of the screen. */
   body:has(#water:not([hidden])) { padding-bottom: 0; }
   body:has(#water:not([hidden])) header nav { position: static; padding: 0 0 6px; border: 0; }
-  body:has(#water:not([hidden])) header::after { display: none; }
 }

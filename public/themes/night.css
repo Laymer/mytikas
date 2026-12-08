@@ -20,6 +20,7 @@
 h1, h2 { font-weight: 300; }
 .portal { max-width: 1180px; }
 .columns { gap: 24px; }
-nav a[aria-current="page"] { box-shadow: none; }
+nav a[aria-current="page"], .account-menu:has([aria-current="page"]) > a, .account-links a[aria-current="page"] { box-shadow: none; }
+:root { --menu-bg: #0a101d; }
 #overlap-grid .heat-4 { color: #06121c; }
 .rank-calendar { --heat-0: #141f35; --heat-1: #1f4560; --heat-2: #2c6a80; --heat-3: #4a9aa3; --heat-4: #8fd9cf; }

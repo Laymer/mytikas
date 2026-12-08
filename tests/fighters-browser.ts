@@ -91,7 +91,8 @@ export async function fightersBrowser(page: Page, origin: string, checkpoint: ()
   await expect(cards).toHaveCount(0);
   await expect(page.locator("#fighter-total")).toHaveText("0 guild members");
   // A saved link beyond the current last page follows the page returned by the
-  // API. The public roster still works when optional account navigation fails.
+  // API. The public roster still works when optional account navigation fails,
+  // and visitors keep the three public tabs without the member menu.
   roster = [{...fighters[0]!, class: ""}];
   await page.route(`${origin}/api/auth/me`, route => route.fulfill({status: 503, json: {error: "Unavailable"}}), {times: 1});
   await checkpoint();
@@ -99,7 +100,9 @@ export async function fightersBrowser(page: Page, origin: string, checkpoint: ()
   await expect(page).toHaveURL(directoryURL);
   await expect(page.locator("#fighter-total")).toHaveText("1 guild member");
   await expect(cards.first()).toHaveAccessibleName(/Summit 1.*Unknown class.*Level 60/i);
-  await expect(page.getByRole("navigation", {name: "Main navigation"}).getByRole("link", {name: "Mytikas Addon"})).toBeVisible();
+  const nav = page.getByRole("navigation", {name: "Main navigation"});
+  await expect(nav.getByRole("link")).toHaveText(["The summit", "Our fighters", "Your account"]);
+  await expect(nav.getByRole("button")).toHaveCount(0);
   await page.unroute(pattern);
   await page.context().unroute(fighters[0]!.armoryUrl);
   if (viewport) await page.setViewportSize(viewport);

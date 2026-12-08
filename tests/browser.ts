@@ -1,6 +1,7 @@
 import { fightersBrowser } from "./fighters-browser.js";
 import {activateBrowser} from "./browser-activation.js";
 import { themesBrowser } from "./theme-browser.js";
+import { accountMenuBrowser } from "./account-menu-browser.js";
 import { chromium, firefox, webkit, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -261,6 +262,7 @@ try {
   await expect(staff.getByRole("link", { name: "Admin panel" })).toBeVisible();
   await checkpoint(staff);
   await themesBrowser(browser, h.cfg.origin);
+  coverage.push(...await accountMenuBrowser(browser, h.cfg.origin, collectCoverage));
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },
   });

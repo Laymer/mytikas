@@ -22,6 +22,17 @@ nav { gap: 4px; font: 600 14px/1 var(--body-font); letter-spacing: .02em; text-t
 nav a { padding: 0 13px; border-radius: var(--radius); }
 nav a:hover { background: var(--head-hover); }
 nav a[aria-current="page"] { background: var(--head-hover); box-shadow: inset 0 -3px var(--head-accent); }
+/* My Tikas menu in the header colours. The tab stays marked while you are on one of its pages. */
+:root { --menu-bg: var(--head-bg); }
+.account-menu .account-toggle { border-radius: var(--radius); color: var(--head-text); }
+.account-menu .account-toggle:hover, .account-menu.is-open .account-toggle { background: var(--head-hover); color: var(--head-accent); }
+.account-menu.is-open > a, .account-menu:has([aria-current="page"]) > a { background: var(--head-hover); color: var(--head-text); }
+.account-menu:has([aria-current="page"]) > a { box-shadow: inset 0 -3px var(--head-accent); }
+.account-links { min-width: 240px; padding: 6px; background: var(--menu-bg); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 16px 36px -14px #000a; }
+.account-links a, .account-links button { padding: 0 14px; border-radius: var(--radius); color: var(--head-text); font: 600 15px/1.25 var(--body-font); letter-spacing: .01em; text-transform: none; }
+.account-links a:hover, .account-links button:hover { background: var(--head-hover); color: var(--head-text); }
+.account-links a[aria-current="page"] { background: var(--head-hover); box-shadow: inset 3px 0 var(--head-accent); }
+.account-signout { margin-top: 6px; padding-top: 6px; border-color: var(--line); }
 
 .eyebrow { color: var(--accent); font: 700 12px/1.6 var(--body-font); }
 .hero { background: var(--hero-shade), var(--hero) center bottom / cover; color: var(--hero-text); min-height: 600px; height: calc(100svh - 70px); }
@@ -127,7 +138,9 @@ dialog { background: var(--surface); color: var(--text); border-color: var(--lin
   header { position: relative; padding: 8px 12px 0; gap: 4px; }
   /* Every link stays in view: the menu wraps instead of hiding links past the edge. */
   nav { width: 100%; gap: 2px; padding-bottom: 6px; }
-  nav a { padding: 0 10px; }
+  nav a { padding: 0 8px; }
+  .account-menu { position: static; }
+  .account-links { left: 12px; right: 12px; min-width: 0; }
   .portal { padding: 16px 14px 48px; }
   .portal-intro { padding: 20px 18px; }
   .hero { height: auto; min-height: 640px; }

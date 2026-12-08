@@ -109,7 +109,7 @@ Recreate the affected services and recreate the tunnel last because it shares th
 
 ### Publish addon files and submit an Olympus release
 
-Sign in as a website administrator and open the **Publish** sidebar on **Mytikas Addon**.
+Sign in as a website administrator, open **Mytikas Addon** from the **My Tikas** menu and use its **Publish** sidebar.
 
 - Choose **Addon files** to upload a single file of any type, several files, or a folder. Choose **Private** for eligible members or **Public** for anyone with the link. Private is selected initially. The limit is 128 files and 8,000,000 bytes total. A single file downloads in its original format. Folders and multi-file selections download together as a ZIP.
 - Choose **Olympus release**, select the installable ZIP containing the `OlympusMytikas/` directory, enter the stable version from `OlympusMytikas.toc` and describe the changes players will see. **Submit for review** reserves that version. Follow the pull request from **Submission history**. After maintainers merge it and GitHub publishes the original ZIP, eligible website members can download it.

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { Client, type harness } from "./harness.js";
 import { checkCalendarEdges } from "./raid-calendar-browser.js";
+import { closeMyTikas, myTikas, openMyTikas } from "./nav.js";
 
 export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof harness>>, checkpoint: () => Promise<void>) {
   const origin = h.cfg.origin;
@@ -33,8 +34,11 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator("#planner")).toBeHidden();
   await expect(page.getByRole("link", { name: "Raid availability" })).toHaveCount(0);
+  await expect(myTikas(page)).toHaveCount(0);
   await changeSession(player.cookie);
+  await openMyTikas(page);
   await expect(page.getByRole("link", { name: "Raid availability" })).toBeVisible();
+  await closeMyTikas(page);
   await expect(page.locator("#owner")).toHaveText("My agenda");
   await expect(page.locator("#admin-picker")).toBeHidden();
   await expect(page.locator("#suggestions")).toBeHidden();

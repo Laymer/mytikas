@@ -1,5 +1,5 @@
 import { $, api, node, message, date, bindForm } from "./common.js";
-import { rosterNavigation } from "./roster.js";
+import { rosterNavigation } from "./roster.js?v=account-menu";
 import { link } from "./member.js";
 
 async function render() {

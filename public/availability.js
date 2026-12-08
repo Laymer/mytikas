@@ -1,6 +1,6 @@
 import { $, api, message, node } from "./common.js";
 import { heatLevel, renderRankedCalendar } from "./ranked-calendar.js";
-import { rosterNavigation } from "./roster.js";
+import { rosterNavigation } from "./roster.js?v=account-menu";
 
 const guildZone = "Europe/Budapest";
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;

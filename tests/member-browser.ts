@@ -5,6 +5,7 @@ import { packageZip } from "./addon-fixture.js";
 import { loseUploadResponse, publishFiles } from "./addon-files-browser.js";
 import { expect, type Page } from "@playwright/test";
 import { Client, PASS, type harness } from "./harness.js";
+import { myTikas, openMyTikas } from "./nav.js";
 import { transaction } from "../src/db.js";
 import { importReport } from "../src/blacklist.js";
 
@@ -381,8 +382,12 @@ async function registeredAccountDownload(page: Page, h: Awaited<ReturnType<typeo
     const checkpoint = await measurePage(member);
     await member.goto(h.cfg.origin + "/account.html");
     await expect(member.getByRole("button", {name:"Sign in",exact:true})).toBeVisible();
+    // Visitors get only the public tabs; the public addon files stay reachable by their direct link.
+    const nav = member.getByRole("navigation", {name: "Main navigation"});
+    await expect(nav.getByRole("link")).toHaveText(["The summit", "Our fighters", "Your account"]);
+    await expect(myTikas(member)).toHaveCount(0);
     await checkpoint();
-    await member.getByRole("navigation").getByRole("link", {name:"Mytikas Addon",exact:true}).click();
+    await member.goto(h.cfg.origin + "/addon.html");
     await expect(member.getByText("Sign in to see member releases.")).toBeVisible();
     await expect(member.getByRole("link", {name: "guild-setup.lua", exact:true})).toBeVisible();
     await expect(member.getByRole("link", {name: "officer-list.txt", exact:true})).toHaveCount(0);
@@ -395,6 +400,7 @@ async function registeredAccountDownload(page: Page, h: Awaited<ReturnType<typeo
     await member.getByRole("button", {name: "Sign in", exact:true}).click();
     await expect(member.getByText("There is no guild application associated with your account.")).toBeVisible();
     await checkpoint();
+    await openMyTikas(member);
     await member.getByRole("link", {name:"Mytikas Addon", exact:true}).click();
     const privateLink = member.getByRole("link", {name:"officer-list.txt", exact:true});
     await expect(privateLink).toBeVisible();
@@ -436,6 +442,7 @@ async function pausedMembership(page: Page, h: Awaited<ReturnType<typeof harness
     await page.goto(url + "/account.html");
     await expect(page.getByRole("heading", {name: "Your staff account"})).toBeVisible();
     await expect(notice).toContainText("temporarily paused");
+    await openMyTikas(page);
     await expect(page.getByRole("link", {name: "Raid Roster", exact: true})).toBeVisible();
     await expect(notice).toContainText("Addon downloads are temporarily paused.");
     await page.getByRole("link", {name: "Mytikas Addon", exact: true}).click();
@@ -491,6 +498,7 @@ async function pausedMembership(page: Page, h: Awaited<ReturnType<typeof harness
         await expect(notice).toContainText("Membership decisions");
         await expect(notice).not.toContainText("Addon downloads");
         await expect(page.getByRole("button", {name: "Check now"})).toHaveCount(0);
+        await openMyTikas(page);
         await page.getByRole("link", {name: "Mytikas Addon", exact: true}).click();
         await expect(page.getByRole("link", {name: "Download OlympusMytikas-1.0.1.zip"})).toBeVisible();
         await expect(page.getByRole("form", {name: "Submit an Olympus release"})).toHaveCount(0);
@@ -501,6 +509,7 @@ async function pausedMembership(page: Page, h: Awaited<ReturnType<typeof harness
         await page.goto(url + "/account.html");
         await expect(notice).toHaveText("Addon downloads are temporarily paused.");
         await expect(page.getByRole("button", {name: "Check now"})).toBeVisible();
+        await openMyTikas(page);
         await expect(page.getByRole("link", {name: "Mytikas Addon", exact: true})).toBeVisible();
         process.env.MEMBERSHIP_DECISIONS_PAUSED = "1";
         delete process.env.ADDON_DOWNLOADS_PAUSED;
@@ -532,6 +541,7 @@ async function applicantRevocation(adminPage: Page, h: Awaited<ReturnType<typeof
     await applicant.locator("#login-email").fill("absent.character@example.test");
     await applicant.locator("#login-password").fill(PASS);
     await applicant.getByRole("button", { name: "Sign in", exact: true }).click();
+    await openMyTikas(applicant);
     const nav = applicant.getByRole("navigation");
     const addonTab = nav.getByRole("link", { name: "Mytikas Addon", exact: true });
     const addonCard = applicant.getByRole("heading", { name: "Mytikas Addon", exact: true });
@@ -568,6 +578,7 @@ async function applicantRevocation(adminPage: Page, h: Awaited<ReturnType<typeof
     await applicant.getByRole("link", { name: "Member Home", exact: true }).click();
     await expect(applicant.getByText("BLACKLISTED", {exact: true})).toBeVisible();
     await expect(applicant.getByText("Current guild rules", {exact: true})).toBeVisible();
+    await openMyTikas(applicant);
     await expect(addonTab).toBeVisible();
     await expect(addonCard).toHaveCount(0);
     await expect(applicant.getByText(reason, {exact: true})).toHaveCount(0);

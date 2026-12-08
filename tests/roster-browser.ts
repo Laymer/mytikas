@@ -4,6 +4,7 @@ import { chromium, firefox, webkit, expect, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { harness, Client, PASS, mailToken } from "./harness.js";
+import { closeMyTikas, openMyTikas } from "./nav.js";
 const h = await harness(),
   engine = process.env.BROWSER || "chromium";
 const coverage: any[] = [];
@@ -47,9 +48,11 @@ try {
   await page.locator("#login-email").fill("admin@example.test");
   await page.locator("#login-password").fill(PASS);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await openMyTikas(page);
   await expect(
     page.getByRole("link", { name: "Raid Roster", exact: true }),
   ).toBeVisible();
+  await closeMyTikas(page);
   await checkpoint();
   await expect(page.getByRole("heading", {name: "Your staff account"})).toBeVisible();
   await raidAgendaBrowser(page,h,checkpoint);
@@ -91,6 +94,7 @@ try {
   await page.getByLabel("Roster Summit",{exact:true}).selectOption("");await page.getByRole("button",{name:"Save class"}).click();await expect(first).toContainText("Unknown class");
   await page.getByRole("button",{name:"Cancel",exact:true}).first().click();await expect(first).toContainText("HEALER");
   await checkpoint();
+  await openMyTikas(page);
   await page.getByRole("link", { name: "Raid Roster", exact: true }).click();
   await expect(page.locator(".roster-cell")).toHaveCount(70);
   await expect(page.locator("button.roster-cell")).toHaveCount(0);
@@ -156,6 +160,7 @@ try {
   await page.locator("#login-email").fill("roster.summit@example.test");
   await page.locator("#login-password").fill(changed);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await openMyTikas(page);
   await expect(
     page.getByRole("link", { name: "Raid Roster", exact: true }),
   ).toBeVisible();

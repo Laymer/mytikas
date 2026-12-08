@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import type { Browser } from "@playwright/test";
 import { Client } from "./harness.js";
+import { myTikas } from "./nav.js";
 
-// Each site design only restyles the current UI. Compare every page with the current UI and require
-// the same visible controls, no extra horizontal scrolling and readable text on solid backgrounds.
+// Each site design only restyles the current UI. Compare every page with the current UI, as loaded and
+// with the My Tikas menu open, and require the same visible controls, no extra horizontal scrolling,
+// readable text on solid backgrounds and a menu that stays on screen.
 const pages = ["/", "/account.html", "/admin.html", "/availability.html", "/roster.html", "/fighters.html", "/blacklist.html", "/addon.html"];
 const viewports = [{ width: 390, height: 844 }, { width: 1280, height: 900 }];
 const backgrounds: Record<string, string> = {
@@ -86,14 +88,27 @@ export async function themesBrowser(browser: Browser, origin: string) {
       for (const path of pages) {
         await page.goto(origin + path);
         await page.waitForLoadState("networkidle");
-        const seen = await page.evaluate(inventoryScript) as Inventory, key = viewport.width + path, where = `${theme} ${key}`;
-        assert.equal(seen.background, backgrounds[theme], where + " applies its stylesheet");
-        if (theme === "classic") { baseline.set(key, seen); continue; }
-        const current = baseline.get(key)!;
-        assert.deepEqual(seen.controls, current.controls, where + " offers the same visible controls as the current UI");
-        assert.ok(seen.overflow <= Math.max(0, current.overflow), `${where} scrolls sideways by ${seen.overflow}px`);
-        assert.ok(seen.measured >= 5, `${where} measured contrast for only ${seen.measured} texts`);
-        assert.deepEqual(seen.lowContrast, [], where + " keeps text readable");
+        // Each page as loaded, then with the My Tikas menu open where the signed-in bar has it.
+        const states: [string, Inventory][] = [["", await page.evaluate(inventoryScript) as Inventory]];
+        if (await myTikas(page).count()) {
+          await myTikas(page).click();
+          const list = (await page.locator("#account-menu-list").boundingBox())!;
+          assert.ok(list.x >= 0 && list.y >= 0 && list.x + list.width <= viewport.width && list.y + list.height <= viewport.height,
+            `${theme} ${viewport.width}${path} keeps the My Tikas menu on screen`);
+          states.push([" with My Tikas open", await page.evaluate(inventoryScript) as Inventory]);
+          await page.keyboard.press("Escape");
+        }
+        for (const [state, seen] of states) {
+          const key = viewport.width + path + state, where = `${theme} ${key}`;
+          assert.equal(seen.background, backgrounds[theme], where + " applies its stylesheet");
+          if (theme === "classic") { baseline.set(key, seen); continue; }
+          const current = baseline.get(key);
+          assert.ok(current, where + " has the same states as the current UI");
+          assert.deepEqual(seen.controls, current.controls, where + " offers the same visible controls as the current UI");
+          assert.ok(seen.overflow <= Math.max(0, current.overflow), `${where} scrolls sideways by ${seen.overflow}px`);
+          assert.ok(seen.measured >= 5, `${where} measured contrast for only ${seen.measured} texts`);
+          assert.deepEqual(seen.lowContrast, [], where + " keeps text readable");
+        }
       }
       assert.deepEqual(errors, []);
       await context.close();

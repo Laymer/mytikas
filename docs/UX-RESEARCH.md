@@ -38,12 +38,29 @@ its publisher or index record. Claims that could not be confirmed were left out.
 | --- | --- | --- |
 | Dark text on a light background gave better visual acuity and proofreading for both younger and older adults. | Piepenbrock et al. 2013 | Make one design light (Marble Temple) for reading-heavy work such as rules, applications and reports. |
 | Targets of 9.2 mm (discrete taps) and 9.6 mm (serial taps) suffice for one-handed thumb use. | Parhi, Karlson & Bederson 2006 | Give all controls at least 44 CSS px. That is about 7–8 mm on a common 390 px wide phone, so War Camp uses 52–56 px on phones, which is about 9 mm. |
-| The area the thumb can reach depends on device size, hand size and grip. | Bergstrom-Lehtovirta & Oulasvirta 2014 | Put phone navigation within thumb reach: War Camp moves it into a bottom bar. |
+| The area the thumb can reach depends on device size, hand size and grip. | Bergstrom-Lehtovirta & Oulasvirta 2014 | Put phone navigation within thumb reach: War Camp moves it into a bottom bar, where the tabs share its width and the My Tikas menu opens upward. |
 | Delays of a few seconds lowered performance, attitudes and intentions to return. Delay interacts with familiarity and site breadth. | Galletta et al. 2004; Galletta et al. 2006 | Use no web fonts, one small stylesheet and vector art of at most 32 KB per image. Keep a familiar structure. |
 
 Contrast and target size also follow the W3C's WCAG 2.2, a standard rather than research.
 Text has at least 4.5:1 contrast (3:1 when large), focus is always visible, controls are at
 least 44 px, and reduced-motion settings are respected.
+
+## Navigation
+
+All four designs, including the current UI, share one top bar. Visitors see three public tabs:
+**The summit**, **Our fighters** and **Your account**. After sign-in the account tab becomes
+**My Tikas**, and the member pages move into its menu, with **Sign out** last.
+
+- **Fewer top-level items.** Visual complexity registers within a first glance and lowers
+  appeal (Tuch et al. 2012), so the bar keeps to three tabs for everyone.
+- **Opening on hover.** The menu follows the W3C WAI-ARIA disclosure navigation pattern: a
+  link and a separate arrow button with `aria-expanded`, not an application menu. It meets
+  WCAG 2.2 SC 1.4.13, Content on Hover or Focus: it opens after a short rest, stays open while
+  the pointer crosses into it, closes about 300 ms after leaving, and Escape dismisses it.
+  Touch screens and keyboards use the arrow button.
+- **Limit.** Pages inside a menu are less discoverable than visible tabs. The current page is
+  marked inside the menu, and My Tikas is highlighted while you are on one of its pages. Public
+  addon files no longer have a visitor tab and are shared by their direct link.
 
 ## The three designs
 

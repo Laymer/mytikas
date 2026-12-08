@@ -287,6 +287,26 @@ dialog {background:#171b23;color:#eee;border:1px solid #b99b59;border-radius:8px
 .checksum { overflow-wrap: anywhere; }
 header nav { flex-wrap: wrap; }
 
+/* My Tikas: the signed-in member pages in one menu on the account tab. */
+.account-menu { position: relative; display: flex; align-items: center; }
+.account-menu .account-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.account-toggle::before { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.account-toggle[aria-expanded="true"]::before { transform: translateY(2px) rotate(-135deg); }
+.account-menu .account-toggle:hover, .account-menu.is-open > a { background: none; color: var(--gold); }
+.account-links { display: none; position: absolute; top: 100%; right: 0; z-index: 40; min-width: 250px; margin: 0; padding: 8px 0; list-style: none; background: #0b1011; border: 1px solid #ba965c66; box-shadow: 0 18px 40px #000c; }
+.account-menu.is-open .account-links { display: block; }
+.account-links a, .account-links button { display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0 22px; border: 0; background: none; color: var(--text); font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; white-space: nowrap; }
+.account-links a:hover, .account-links button:hover { background: #ffffff0f; color: var(--gold); }
+.account-links a:focus-visible { outline-offset: -4px; }
+.account-links button:focus-visible { outline-offset: -4px; }
+.account-signout { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff20; }
+/* Phones: the bar wraps, so the list spans the header instead of hanging from the tab. */
+@media (max-width: 700px) {
+  header { position: relative; }
+  .account-menu { position: static; }
+  .account-links { left: 6%; right: 6%; min-width: 0; }
+}
+
 .fighter-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));

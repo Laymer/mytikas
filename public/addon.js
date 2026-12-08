@@ -1,5 +1,5 @@
 import { $, action, api, bindForm, node, message, date } from "./common.js?v=publisher-1";
-import { rosterNavigation } from "./roster.js?v=publisher-1";
+import { rosterNavigation } from "./roster.js?v=account-menu";
 import { link } from "./member.js";
 import { checksumToggle, filesForm, sha256, showFiles } from "./addon-files.js?v=publisher-1";
 async function showReleases(root) {

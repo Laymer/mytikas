@@ -1,5 +1,5 @@
 import { api, $, message } from "./common.js";
-import { renderRosters, rosterNavigation } from "./roster.js";
+import { renderRosters, rosterNavigation } from "./roster.js?v=account-menu";
 try {
   const me = await api("/api/auth/me");
   rosterNavigation(me);
