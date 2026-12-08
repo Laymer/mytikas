@@ -12,6 +12,7 @@ import {
   recoveryAddress,
   cancelTokens,
 } from "./email.js";
+import { installTheme } from "./theme.js";
 import { installRaidAvailability } from "./raid-availability.js";
 import { installRosters, rosterAccess } from "./rosters.js";
 import { createFightersProvider } from "./fighters.js";
@@ -569,6 +570,7 @@ export function createApp(
   app.use("/api/admin", authenticated, staff);
   installAddonUpload(app, pool, admin);
   installAddonFiles(app, pool, admin);
+  installTheme(app, pool, admin);
   app.get("/api/admin/applications", async (req, res) => {
     const status =
       typeof req.query.status === "string" ? req.query.status : "PENDING";
