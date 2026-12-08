@@ -1,0 +1,46 @@
+/* War Camp: heraldic warmth, unmistakable actions and thumb-reach navigation on phones. */
+:root {
+  color-scheme: dark;
+  --bg: #17100e; --surface: #241915; --surface-2: #33221b; --input-bg: #120c0a; --hover: #4a2c1f;
+  --line: #4c342a; --line-strong: #9a7458; --text: #f6e9d5; --muted: #cdb9a0;
+  --accent: #f0b347; --accent-hover: #ffc965; --accent-ink: #220f06; --accent-soft: #42290f; --focus: #8fd4ff;
+  --head-bg: #3b100e; --head-text: #fbeed8; --head-accent: #f0b347; --head-hover: #5a1c16;
+  --hero: url(/themes/warcamp/hero.svg); --crest: url(/themes/warcamp/crest.svg);
+  --hero-text: #fff1da; --hero-accent: #ffd183; --hero-foot: #180a0acc;
+  --hero-shade: linear-gradient(90deg, #1a0a0ae8 0 30%, #1a0a0a00 72%);
+  --intro-shade: linear-gradient(90deg, #1c0b0bf0 0 50%, #1c0b0b66);
+  --danger: #ff9d7c; --danger-bg: #461b14; --ok: #c3e08a; --ok-bg: #28300f;
+  --on: #55752a; --on-ink: #ffffff; --heat-0: #120c0a; --heat-1: #3d2a12; --heat-2: #5c3d12; --heat-3: #85560f; --heat-4: #f0b347; --heat-ink: #ffffff;
+  --rank-window: #ffd36b;
+  --tank: #7ab8ff; --healer: #86e39a; --dps: #ff9484;
+  --c-warrior: #d4ad82; --c-paladin: #f79ac4; --c-hunter: #b2d97c; --c-rogue: #fff569; --c-priest: #ffffff; --c-shaman: #6fb2ff; --c-mage: #7fd4f2; --c-warlock: #b9a6ee; --c-druid: #ff9436;
+  --head-font: Georgia, "Times New Roman", serif; --body-font: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --radius: 4px; --radius-lg: 6px; --shadow: 0 10px 24px -16px #000;
+}
+h1, h2 { font-weight: 700; }
+header { border-bottom: 3px solid var(--accent); }
+.card { border-top: 3px solid var(--accent); }
+button.primary, .portal button[type="submit"] { box-shadow: 0 3px 0 #8a5a12; }
+.portal-intro { border-color: var(--line-strong); }
+.section::before { content: ""; display: block; height: 10px; margin: -40px 0 40px; background: url(/themes/warcamp/band.svg) center / auto 10px repeat-x; }
+#overlap-grid .heat-4 { color: #220f06; }
+.rank-calendar { --heat-0: #2b1d17; --heat-1: #5a3a14; --heat-2: #8a5a16; --heat-3: #bd8324; --heat-4: #f4c35c; }
+
+/* Phones: navigation moves into thumb reach as a bottom bar. Links past the edge fade out to show it scrolls. */
+@media (max-width: 800px) {
+  html { scroll-padding-bottom: 100px; }
+  body { padding-bottom: 84px; }
+  header { padding-bottom: 8px; }
+  header nav { position: fixed; inset: auto 0 0; z-index: 30; width: auto; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    gap: 6px; padding: 8px 44px calc(8px + env(safe-area-inset-bottom)) 10px;
+    background: var(--head-bg); border-top: 3px solid var(--accent); scroll-padding-inline: 10px 44px; }
+  header nav a { min-height: 56px; padding: 0 14px; background: var(--head-hover); }
+  /* About 9 mm on a common phone: the one-handed thumb target size from Parhi et al. (2006). */
+  .portal button, .portal .button, .portal select, .portal input:not([type="checkbox"]) { min-height: 52px; }
+  header::after { content: ""; position: fixed; right: 0; bottom: 0; z-index: 31; width: 44px; height: calc(72px + env(safe-area-inset-bottom));
+    background: linear-gradient(90deg, #3b100e00, var(--head-bg) 70%); pointer-events: none; }
+  /* While racing, the touch controls own the bottom of the screen. */
+  body:has(#water:not([hidden])) { padding-bottom: 0; }
+  body:has(#water:not([hidden])) header nav { position: static; padding: 0 0 6px; border: 0; }
+  body:has(#water:not([hidden])) header::after { display: none; }
+}
