@@ -1,0 +1,23 @@
+/* Marble Temple: dark text on light stone for reading comfort. */
+:root {
+  color-scheme: light;
+  --bg: #f5f1e9; --surface: #fffdf8; --surface-2: #f1ebdf; --input-bg: #ffffff; --hover: #ece2cd;
+  --line: #ddd2bd; --line-strong: #8f8266; --text: #24211c; --muted: #575145;
+  --accent: #765019; --accent-hover: #5f400f; --accent-ink: #ffffff; --accent-soft: #f3e8cf; --focus: #1d5fa8;
+  --head-bg: #fffdf8; --head-text: #24211c; --head-accent: #765019; --head-hover: #f1e8d4;
+  --hero: url(/themes/marble/hero.svg); --crest: url(/themes/marble/crest.svg);
+  --hero-text: #24211c; --hero-accent: #5f400f; --hero-foot: #fffdf8d9;
+  --hero-shade: linear-gradient(90deg, #fffaf0f2 0 35%, #fffaf000 68%);
+  --intro-shade: linear-gradient(90deg, #fffaf0f5 0 55%, #fffaf066);
+  --danger: #a33a22; --danger-bg: #fbe4dc; --ok: #2f6330; --ok-bg: #e5f0df;
+  --on: #2f6b46; --on-ink: #ffffff; --heat-0: #fffdf8; --heat-1: #dcebd6; --heat-2: #b6d6ae; --heat-3: #3f7d51; --heat-4: #25573a; --heat-ink: #ffffff;
+  --rank-window: #d39a2c;
+  --tank: #1c5fae; --healer: #20703c; --dps: #b02a2a;
+  --c-warrior: #7a5532; --c-paladin: #a8336a; --c-hunter: #46691d; --c-rogue: #756400; --c-priest: #55545e; --c-shaman: #1459b3; --c-mage: #146a8a; --c-warlock: #5a479c; --c-druid: #a24c00;
+  --head-font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; --body-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 6px; --radius-lg: 10px; --shadow: 0 1px 2px #4a3b1a14, 0 8px 28px -18px #4a3b1a55;
+}
+header { border-bottom: 0; padding-bottom: 14px; }
+header::after { content: ""; position: absolute; inset: auto 0 -1px; height: 10px; background: url(/themes/marble/band.svg) left center / auto 10px repeat-x; opacity: .55; }
+.rank-calendar { --heat-0: #f1ebdf; --heat-1: #cfe3c9; --heat-2: #a7cc9e; --heat-3: #7fb27a; --heat-4: #4f9160; }
+.rank-calendar .rank-start::first-letter { color: #111; text-shadow: 0 0 3px #fff; }
