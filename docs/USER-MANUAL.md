@@ -104,6 +104,12 @@ new rules and finding accounts to change their roles. Moderators can review
 applications but cannot use those administrator tools. For a new normal database,
 create the first administrator with `./mytikas.sh admin` in a terminal.
 
+**Site design**, also in the admin tools, changes the look of the app for everyone.
+Choose **Current UI**, **Marble Temple**, **Summit Night** or **War Camp** in **Active
+design**, then choose **Save design**. Every design has the same pages, controls and
+features; only colours, type, spacing and artwork change. The public landing site at
+mytikas.monster keeps its own look. [UX research](UX-RESEARCH.md) explains each design.
+
 ## Revise a reopened application
 
 Sign in as **reopened@demo.test**. Read the staff note and scroll to **Revise your

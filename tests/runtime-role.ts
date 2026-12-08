@@ -63,6 +63,10 @@ try {
   const id = (await user.application()).application.id;
   assert.equal((await admin.request(`/api/admin/applications/${id}/approve`,{note:'Runtime role review'})).status,200);
   assert.equal((await admin.request('/api/admin/rules',{content:'Runtime role published rules.'})).status,201);
+  assert.equal((await admin.request('/api/admin/theme',{theme:'night'})).status,200);
+  assert.match(await (await fetch(cfg.origin+'/theme.css')).text(),/--bg: #0a101d/);
+  for (const sql of ["UPDATE site_theme_events SET theme='marble'","DELETE FROM site_theme_events"])
+    await assert.rejects(pool.query(sql), e => (e as {code:string}).code==='42501');
   await tick(pool,cfg.discordWebhook,cfg.origin,h.verify);
   assert.equal((await user.application()).application.status,'JOINED');
   assert.equal(h.discord.messages.length,1);
@@ -86,5 +90,5 @@ try {
   await pool.query('INSERT INTO worker_heartbeats(id) VALUES($1)',[heartbeat]);
   await pool.query('UPDATE worker_heartbeats SET updated_at=now() WHERE id=$1',[heartbeat]);
   await pool.query('DELETE FROM worker_heartbeats WHERE id=$1',[heartbeat]);
-  console.log('Non-owner runtime grants support auth, application/staff workflow, rules, workers, sessions and readiness; DDL/history/migration mutation denied.');
+  console.log('Non-owner runtime grants support auth, application/staff workflow, rules, site design, workers, sessions and readiness; DDL/history/migration mutation denied.');
 } finally { if(server.listening)await close(server); await pool.end(); await h.stop(); }

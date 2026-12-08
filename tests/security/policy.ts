@@ -7,8 +7,8 @@ export type RouteGroup = {
   routes: Operation[];
 };
 export const policy: RouteGroup[] = [
-  { access: 'public', effect: 'read', evidence: 'ingress.ts, fighters.ts, demo-entrypoints.ts', routes: [
-    'GET /api/live', 'GET /api/health', 'GET /api/availability', 'GET /api/fighters', 'GET /api/runtime', 'GET /api/rules', 'STATIC /',
+  { access: 'public', effect: 'read', evidence: 'ingress.ts, fighters.ts, demo-entrypoints.ts, run.ts', routes: [
+    'GET /api/live', 'GET /api/health', 'GET /api/availability', 'GET /api/fighters', 'GET /api/runtime', 'GET /api/rules', 'GET /theme.css', 'STATIC /',
   ] },
   { access: 'current browser session', effect: 'session', evidence: 'run.ts, activation-rosters.ts', routes: ['GET /api/auth/me'] },
   { access: 'account credentials or purpose-specific token', effect: 'write', evidence: 'activation-edges.ts, activation-rosters.ts, run.ts', routes: [
@@ -31,11 +31,11 @@ export const policy: RouteGroup[] = [
   { access: 'admin', effect: 'write', evidence: 'activation-rosters.ts, run.ts, moderation-recovery.ts', routes: [
     'POST /api/admin/applications/:id/remove', 'POST /api/admin/applications/:id/restore', 'POST /api/admin/users/:id/role',
     'POST /api/admin/rules', 'POST /api/admin/rosters/:size', 'POST /api/admin/members/:id/class', 'POST /api/admin/members/:id/refresh-class',
-    'POST /api/blacklist/:id/void',
+    'POST /api/blacklist/:id/void', 'POST /api/admin/theme',
   ] },
   { access: 'admin', effect: 'read', evidence: 'run.ts, activation-rosters.ts, blacklist-preview.ts, addon-upload.ts, addon-files.ts', routes: [
     'GET /api/admin/users', 'GET /api/admin/roster-members', 'GET /api/blacklist', 'GET /api/admin/addon/submissions',
-    'GET /api/admin/addon/submissions/:id', 'GET /api/admin/addon-files',
+    'GET /api/admin/addon/submissions/:id', 'GET /api/admin/addon-files', 'GET /api/admin/theme',
   ] },
   { access: 'admin', effect: 'zip upload', evidence: 'addon-upload.ts', routes: ['POST /api/admin/addon/releases'] },
   { access: 'admin', effect: 'multipart', evidence: 'addon-files.ts', routes: ['POST /api/admin/addon-files'] },

@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import type { Browser } from "@playwright/test";
+import { Client } from "./harness.js";
+
+// Each site design only restyles the current UI. Compare every page with the current UI and require
+// the same visible controls, no extra horizontal scrolling and readable text on solid backgrounds.
+const pages = ["/", "/account.html", "/admin.html", "/availability.html", "/roster.html", "/fighters.html", "/blacklist.html", "/addon.html"];
+const viewports = [{ width: 390, height: 844 }, { width: 1280, height: 900 }];
+const backgrounds: Record<string, string> = {
+  classic: "rgb(12, 16, 17)", marble: "rgb(245, 241, 233)", night: "rgb(10, 16, 29)", warcamp: "rgb(23, 16, 14)",
+};
+
+type Inventory = { background: string; controls: string[]; overflow: number; lowContrast: string[]; measured: number };
+
+function inventory(): Inventory {
+  const visible = (el: Element) => {
+    const box = el.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== "hidden";
+  };
+  const controls = [...document.querySelectorAll("a[href], button, input, select, textarea, summary")]
+    .filter(visible)
+    .map(el => el.tagName.toLowerCase() + ":" + (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.id || "")
+      .replace(/\s+/g, " ").trim());
+  const rgba = (value: string) => {
+    const parts = value.match(/rgba?\(([^)]+)\)/)?.[1]?.split(/[\s,/]+/).filter(Boolean).map(Number);
+    return parts ? [parts[0]!, parts[1]!, parts[2]!, parts[3] ?? 1] : undefined;
+  };
+  const over = (top: number[], below: number[]) => top.slice(0, 3).map((c, i) => c * top[3]! + below[i]! * (1 - top[3]!));
+  // The solid colour behind an element, or undefined where artwork or a gradient sits behind its text.
+  const backdrop = (el: Element) => {
+    const layers: number[][] = [];
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.backgroundImage !== "none") return undefined;
+      const colour = rgba(style.backgroundColor);
+      if (colour && colour[3]! > 0) layers.push(colour);
+      if (colour?.[3] === 1) break;
+    }
+    let result = rgba(getComputedStyle(document.body).backgroundColor)!.slice(0, 3);
+    for (const layer of layers.reverse()) result = over(layer, result);
+    return result;
+  };
+  const luminance = (c: number[]) => {
+    const [r, g, b] = c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const lowContrast: string[] = [];
+  let measured = 0;
+  for (const el of document.querySelectorAll("body *")) {
+    const text = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join("").trim();
+    // Rank numbers are drawn by their ::first-letter rule; disabled controls are exempt.
+    if (!text || !visible(el) || el.closest(".rank-slot, [aria-hidden='true']") || (el as HTMLButtonElement).disabled) continue;
+    let faded = false;
+    for (let at: Element | null = el; at; at = at.parentElement) if (Number(getComputedStyle(at).opacity) < 1) faded = true;
+    const background = backdrop(el);
+    if (faded || !background) continue;
+    measured++;
+    const style = getComputedStyle(el), colour = rgba(style.color)!;
+    const [light, dark] = [luminance(over(colour, background)), luminance(background)].sort((a, b) => b - a);
+    const ratio = (light! + 0.05) / (dark! + 0.05), size = parseFloat(style.fontSize), weight = Number(style.fontWeight);
+    const required = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+    if (ratio < required) lowContrast.push(`${el.tagName.toLowerCase()} "${text.slice(0, 40)}" ${ratio.toFixed(2)}:1`);
+  }
+  return {
+    background: getComputedStyle(document.body).backgroundColor,
+    controls, lowContrast, measured,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
+}
+
+// tsx keeps function names with an __name() helper that does not exist inside the page.
+const inventoryScript = `(() => { const __name = (fn) => fn; return (${inventory.toString()})(); })()`;
+
+export async function themesBrowser(browser: Browser, origin: string) {
+  const admin = new Client(origin);
+  await admin.login();
+  const [name, value] = admin.cookie.split("=") as [string, string];
+  const baseline = new Map<string, Inventory>();
+  for (const theme of ["classic", "marble", "night", "warcamp"]) {
+    assert.equal((await admin.request("/api/admin/theme", { theme })).status, 200);
+    for (const viewport of viewports) {
+      const context = await browser.newContext({ viewport });
+      await context.addCookies([{ name, value, url: origin, httpOnly: true, sameSite: "Lax" }]);
+      const page = await context.newPage(), errors: string[] = [];
+      page.on("pageerror", e => errors.push(e.message));
+      for (const path of pages) {
+        await page.goto(origin + path);
+        await page.waitForLoadState("networkidle");
+        const seen = await page.evaluate(inventoryScript) as Inventory, key = viewport.width + path, where = `${theme} ${key}`;
+        assert.equal(seen.background, backgrounds[theme], where + " applies its stylesheet");
+        if (theme === "classic") { baseline.set(key, seen); continue; }
+        const current = baseline.get(key)!;
+        assert.deepEqual(seen.controls, current.controls, where + " offers the same visible controls as the current UI");
+        assert.ok(seen.overflow <= Math.max(0, current.overflow), `${where} scrolls sideways by ${seen.overflow}px`);
+        assert.ok(seen.measured >= 5, `${where} measured contrast for only ${seen.measured} texts`);
+        assert.deepEqual(seen.lowContrast, [], where + " keeps text readable");
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  }
+  assert.equal((await admin.request("/api/admin/theme", { theme: "classic" })).status, 200);
+  console.log("✓ Browser: every site design keeps each page's controls, fits phone and desktop widths and passes text contrast");
+}

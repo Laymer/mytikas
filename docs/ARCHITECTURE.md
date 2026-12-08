@@ -2,6 +2,8 @@
 
 The public landing origin is `https://mytikas.monster`; the account and API origin is `https://app.mytikas.monster`. Pages contains only landing content. Accounts, staff pages and APIs run together on the laptop. Public PostgreSQL uses a separate Compose project and volume. Normal local and seeded demo configurations remain independent.
 
+`/theme.css` is public and sessionless. It returns the stylesheets of the design an admin chose in `site_theme_events`, and an empty stylesheet for the current UI or when the lookup fails. Designs only restyle the existing markup. The static landing build removes the link, so the landing site keeps its own look.
+
 Only `/api/availability` permits anonymous, noncredentialed cross-origin reads from the configured landing origin. It must not establish a session. `/api/live` checks the process; `/api/health` checks database/schema readiness. Secure, host-only, HttpOnly, SameSite=Lax session cookies and CSRF checks remain required. Discord review links are configured-origin URLs with an application hash; validated local return paths preserve these through login.
 
 Cloudflare ingress shares the app network namespace and reaches loopback. Public services publish no host ports. Only loopback ingress is trusted in this explicit profile; forwarded client identity is not trusted in local mode. A replacement app requires replacement of the tunnel container.

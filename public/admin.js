@@ -234,7 +234,18 @@ async function adminTools(root) {
       });
     }
   });
-  columns.append(rules, users);
+  const design = node("section", undefined, "card");
+  design.innerHTML =
+    '<h2>Site design</h2><p>Applies to everyone as soon as it is saved. Features are the same in every design.</p><form id="theme-form"><label for="site-theme">Active design</label><select id="site-theme" name="theme"><option value="classic">Current UI</option><option value="marble">Marble Temple</option><option value="night">Summit Night</option><option value="warcamp">War Camp</option></select><button type="submit">Save design</button></form>';
+  $("#site-theme", design).value = (await api("/api/admin/theme")).theme;
+  bindForm($("#theme-form", design), async (form) => {
+    await api("/api/admin/theme", { theme: form.get("theme") });
+    $('link[href^="/theme.css"]').href = `/theme.css?saved=${Date.now()}`;
+    message("Site design saved.", true);
+  });
+  const side = node("div");
+  side.append(users, design);
+  columns.append(rules, side);
   tools.append(columns);
   root.append(tools);
 }

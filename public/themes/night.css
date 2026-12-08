@@ -1,0 +1,25 @@
+/* Summit Night: one cool accent, flat surfaces and generous space to keep dense grids calm. */
+:root {
+  color-scheme: dark;
+  --bg: #0a101d; --surface: #111a2c; --surface-2: #18233a; --input-bg: #0c1424; --hover: #22314f;
+  --line: #26344f; --line-strong: #5c7099; --text: #e8eefb; --muted: #a9b7d2;
+  --accent: #93b8ff; --accent-hover: #b5ceff; --accent-ink: #08101f; --accent-soft: #1c2a4a; --focus: #ffd479;
+  --head-bg: #0a101df2; --head-text: #e8eefb; --head-accent: #93b8ff; --head-hover: #1a2742;
+  --hero: url(/themes/night/hero.svg); --crest: url(/themes/night/crest.svg);
+  --hero-text: #eef3ff; --hero-accent: #b5ceff; --hero-foot: #070d1acc;
+  --hero-shade: linear-gradient(90deg, #060b17e6 0 30%, #060b1700 75%);
+  --intro-shade: linear-gradient(90deg, #070d1cf0 0 50%, #070d1c70);
+  --danger: #ff9d8a; --danger-bg: #3b1e24; --ok: #8fe0b4; --ok-bg: #12302a;
+  --on: #2c6a78; --on-ink: #ffffff; --heat-0: #0c1424; --heat-1: #16324a; --heat-2: #1d4a63; --heat-3: #23627a; --heat-4: #7fd6d0; --heat-ink: #ffffff;
+  --rank-window: #ffd479;
+  --tank: #7ab8ff; --healer: #7fe5a0; --dps: #ff9090;
+  --c-warrior: #d4ad82; --c-paladin: #f79ac4; --c-hunter: #b2d97c; --c-rogue: #fff569; --c-priest: #ffffff; --c-shaman: #6fb2ff; --c-mage: #7fd4f2; --c-warlock: #b3a3ea; --c-druid: #ff9436;
+  --head-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --body-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 10px; --radius-lg: 18px; --shadow: none;
+}
+h1, h2 { font-weight: 300; }
+.portal { max-width: 1180px; }
+.columns { gap: 24px; }
+nav a[aria-current="page"] { box-shadow: none; }
+#overlap-grid .heat-4 { color: #06121c; }
+.rank-calendar { --heat-0: #141f35; --heat-1: #1f4560; --heat-2: #2c6a80; --heat-3: #4a9aa3; --heat-4: #8fd9cf; }
