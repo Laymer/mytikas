@@ -9,8 +9,15 @@ const agenda = $("#agenda"), scroller = $("#grid-scroll");
 // A touch must rest HOLD ms before dragging paints; moving SLOP px earlier scrolls instead.
 // Dragging within EDGE px of the grid's border scrolls the grid.
 const HOLD = 300, SLOP = 10, EDGE = 40;
-let me, target, week, selected, partial, preferences, viewerZone, dirty = false, cleanDirty = false;
+const sizes = [10, 20, 40];
+let me, target, week, selected, partial, viewerZone, dirty = false, cleanDirty = false;
 let cells, grid, cellsByDay, wallSlots, hourItems, dayItems, anchor, paint, undoStack = [];
+// Each raid size keeps its own draft; selected, partial, undoStack and dirty hold the one on screen.
+// cleanDirty marks a time zone change that any save stores.
+const drafts = Object.fromEntries(sizes.map(other => [other, { dirty: false }]));
+const remembered = Number(localStorage.getItem("raid-agenda-size"));
+let size = sizes.includes(remembered) ? remembered : 10;
+$("#agenda-size").value = String(size);
 
 function dateLabel(weekDate, days) {
   const date = new Date(weekDate + "T00:00:00Z");
@@ -178,16 +185,35 @@ function rectangle(from, to) {
   return list;
 }
 const filled = list => list.every(cell => cellState(cell) === true);
+function stash() {
+  Object.assign(drafts[size], { selected, partial, undoStack, dirty });
+}
+function unsaved() {
+  stash();
+  return cleanDirty || sizes.some(other => drafts[other].dirty);
+}
 function status(detail = "") {
+  stash();
   const states = cells.map(cellState);
   const full = states.filter(state => state === true).length;
   const mixed = states.filter(state => state === "mixed").length;
+  const others = sizes.filter(other => other !== size && drafts[other].dirty);
   $("#selection").textContent = [detail, full + (full === 1 ? " hour" : " hours") + " selected.",
-    mixed ? mixed + " partially available." : "", dirty ? "Unsaved changes." : ""].filter(Boolean).join(" ");
-  $(".agenda-bar").classList.toggle("is-dirty", dirty);
+    mixed ? mixed + " partially available." : "", dirty || cleanDirty ? "Unsaved changes." : "",
+    ...others.map(other => other + "-player agenda unsaved.")].filter(Boolean).join(" ");
+  $(".agenda-bar").classList.toggle("is-dirty", dirty || cleanDirty);
+  // The size picker flags agendas without hours this week and those with unsaved changes.
+  for (const option of $("#agenda-size").options) {
+    const draft = drafts[option.value];
+    const flags = [!(draft.selected.size || draft.partial.size) && "no hours", draft.dirty && "unsaved"].filter(Boolean);
+    option.textContent = option.value + " players" + (flags.length ? " — " + flags.join(", ") : "");
+  }
+  $("#size-note").hidden = Boolean(selected.size || partial.size);
+  $("#size-note").textContent = "No " + size + "-player hours this week. Suggestions for " + size +
+    "-player raids only count members with hours for that size.";
 }
 function remember() {
-  undoStack.push({ selected: new Set(selected), partial: new Set(partial), preferences: structuredClone(preferences) });
+  undoStack.push({ selected: new Set(selected), partial: new Set(partial) });
   $("#undo").disabled = false;
 }
 function commit(list, on, detail) {
@@ -197,13 +223,23 @@ function commit(list, on, detail) {
   status(detail);
 }
 function undo() {
-  ({ selected, partial, preferences } = undoStack.pop());
+  ({ selected, partial } = undoStack.pop());
   for (const cell of cells) render(cell);
-  drawPreferences();
   anchor = undefined;
-  dirty = undoStack.length > 0 || cleanDirty;
+  dirty = undoStack.length > 0;
   $("#undo").disabled = !undoStack.length;
   status("Last change undone.");
+}
+// Copied hours replace the whole week of the agenda on screen, as one step that Undo reverts.
+const keeps = source => !(selected.size || partial.size) || confirm("Replace this week’s selected hours with " + source + "?");
+function replaceHours(hours, detail, review, what) {
+  remember();
+  selected = new Set(hours);
+  partial = new Set();
+  for (const cell of cells) render(cell);
+  anchor = undefined;
+  dirty = true;
+  status(detail + (review ? " Review " + review + " " + what + "." : ""));
 }
 
 function drawGrid() {
@@ -244,7 +280,6 @@ function drawGrid() {
         Object.assign(button.dataset, { index: cell.index, day, time, offset: list.length > 1 ? " " + cell.offset : "" });
         button.setAttribute("aria-label", labels[day] + " " + cell.time + "–" + cell.end + " " + cell.offset);
         cell.button = button;
-        render(cell);
         td.append(button);
       }
       row.append(td);
@@ -407,54 +442,55 @@ document.addEventListener("keydown", event => {
   button.click();
 });
 
-function drawPreferences() {
-  const root = $("#preferences");
-  root.replaceChildren(node("h3", "Raid sizes"));
-  for (const entry of preferences) {
-    const field = node("fieldset");
-    field.append(node("legend", "Guild week of " + headingDate(entry.week)));
-    field.append(node("p", "Guild reset in " + week.timeZone + " · " + instantLabel(entry.start, week.timeZone), "meta"));
-    for (const size of [10, 20, 40]) {
-      const label = node("label"), check = node("input");
-      check.type = "checkbox";
-      check.checked = entry.sizes.includes(size);
-      check.dataset.week = entry.week;
-      check.value = String(size);
-      label.append(check, size + " players");
-      field.append(label);
-    }
-    root.append(field);
+// Show the draft of the selected raid size in the grid, the save button and the copy buttons.
+function showSize() {
+  ({ selected, partial, undoStack, dirty } = drafts[size]);
+  const { source } = drafts[size].agenda;
+  anchor = undefined;
+  $("#undo").disabled = !undoStack.length;
+  $("#save").textContent = "Save " + size + "-player agenda";
+  const others = sizes.filter(other => other !== size);
+  for (const [index, button] of [...document.querySelectorAll(".copy-size")].entries()) {
+    button.dataset.size = String(others[index]);
+    button.textContent = "Copy " + others[index] + "-player hours";
   }
+  $("#source").textContent = {dated: "This week includes a dated exception.", usual: "Showing your usual schedule.", empty: "No usual schedule for this week."}[source];
+  $("#restore").hidden = source !== "dated";
+  for (const cell of cells) render(cell);
+  status();
 }
-function display(data, account, zoneChanged = false) {
+$("#agenda-size").onchange = () => {
+  stash();
+  size = Number($("#agenda-size").value);
+  localStorage.setItem("raid-agenda-size", String(size));
+  showSize();
+};
+// Replace the drafts with the agendas from the server, except unsaved sizes the last save left alone.
+function display(data, account, zoneChanged = false, keep = []) {
   week = data;
   target = account;
-  selected = new Set(week.slots);
-  partial = new Set(week.partialSlots);
-  preferences = structuredClone(week.preferences);
-  cleanDirty = dirty = zoneChanged && week.timeZone !== week.storedTimeZone;
-  undoStack = [];
-  anchor = undefined;
-  $("#undo").disabled = true;
+  for (const agenda of week.agendas) {
+    if (!keep.includes(agenda.size))
+      drafts[agenda.size] = { agenda, selected: new Set(agenda.slots), partial: new Set(agenda.partialSlots), undoStack: [], dirty: false };
+  }
+  cleanDirty = zoneChanged && week.timeZone !== week.storedTimeZone;
   $("#owner").textContent = target.id === me.user.id ? "My agenda" : "Agenda for " + target.email;
   const endDate = dateLabel(week.week, 6), year = week.week.slice(0, 4), endYear = endDate.slice(0, 4);
   $("#week-label").textContent = headingDate(week.week) + (year !== endYear ? ", " + year : "") + " – " + headingDate(endDate) + ", " + endYear;
   const zones = new Set([week.timeZone, browserZone, "UTC", ...Intl.supportedValuesOf("timeZone")]);
   $("#zone").replaceChildren(...[...zones].sort().map(zone => new Option(zone, zone)));
   $("#zone").value = week.timeZone;
-  $("#source").textContent = {dated: "This week includes a dated exception.", usual: "Showing your usual schedule.", empty: "No usual schedule for this week."}[week.source];
-  $("#restore").hidden = week.source !== "dated";
   $("#scope").value = "recurring";
   drawGrid();
-  drawPreferences();
-  status();
-  const picker = $("#guild-week");
+  showSize();
+  // Suggestions offer each guild week this agenda week overlaps.
+  const picker = $("#guild-week"), guildWeeks = week.guildWeeks;
   const last = picker.dataset.agenda === week.week && picker.value;
-  picker.replaceChildren(...preferences.map(p => new Option(headingDate(p.week) + ", " + p.week.slice(0, 4), p.week)));
+  picker.replaceChildren(...guildWeeks.map(p => new Option(headingDate(p.week) + ", " + p.week.slice(0, 4), p.week)));
   const now = Date.now();
   const current = now >= Date.parse(week.calendar.start) && now < Date.parse(week.calendar.end)
-    && preferences.find(p => Date.parse(p.start) <= now && now < Date.parse(p.end));
-  picker.value = last && preferences.some(p => p.week === last) ? last : current ? current.week : week.week;
+    && guildWeeks.find(p => Date.parse(p.start) <= now && now < Date.parse(p.end));
+  picker.value = last && guildWeeks.some(p => p.week === last) ? last : current ? current.week : week.week;
   picker.dataset.agenda = week.week;
   planner.hidden = false;
 }
@@ -528,19 +564,11 @@ async function run(operation) {
     if (week) $("#zone").value = week.timeZone;
   }
 }
+// Changing week, zone, account or reloading replaces every raid size's draft.
 function replaceDraft(operation) {
-  if (!dirty || confirm("Discard unsaved agenda changes?")) return run(operation);
+  if (!unsaved() || confirm("Discard unsaved agenda changes?")) return run(operation);
   $("#zone").value = week.timeZone;
 }
-$("#preferences").addEventListener("change", event => {
-  remember();
-  const check = event.target;
-  const entry = preferences.find(item => item.week === check.dataset.week);
-  const size = Number(check.value);
-  entry.sizes = check.checked ? [...entry.sizes, size].sort((a,b) => a-b) : entry.sizes.filter(value => value !== size);
-  dirty = true;
-  status();
-});
 $("#previous").onclick = () => replaceDraft(() => load(target, dateLabel(week.week, -7), week.timeZone));
 $("#next").onclick = () => replaceDraft(() => load(target, dateLabel(week.week, 7), week.timeZone));
 $("#zone").onchange = () => replaceDraft(() => load(target, week.week, $("#zone").value, true));
@@ -551,26 +579,41 @@ $("#clear").onclick = () => {
   commit(cells, false, "Week cleared.");
   anchor = undefined;
 };
-async function saveWeek(scope) {
+// Save the agenda on screen, and with copyTo the same hours to other raid sizes. Unsaved drafts
+// of the sizes left alone stay, with the revisions they were loaded at.
+async function saveWeek(scope, copyTo = []) {
+  stash();
+  const { agenda } = drafts[size];
   const data = await api(endpoint(target, week.week, week.timeZone), {
-    scope, timeZone: week.timeZone, revision: week.revision, slots: [...selected], preferences,
-    clearedPartialSlots: week.partialSlots.filter(start => !selected.has(start) && !partial.has(start))
+    scope, size, timeZone: week.timeZone, revision: agenda.revision, slots: [...selected],
+    clearedPartialSlots: agenda.partialSlots.filter(start => !selected.has(start) && !partial.has(start)),
+    copyTo: copyTo.map(other => ({ size: other, revision: drafts[other].agenda.revision })),
   });
-  display(data, target);
-  status("Availability saved.");
+  display(data, target, false, sizes.filter(other => other !== size && !copyTo.includes(other) && drafts[other].dirty));
+  status(copyTo.length ? "Availability saved for every raid size." : "Availability saved.");
   await showRaids();
   if ($("#overlap").open) await drawOverlap();
 }
 $("#save").onclick = () => run(() => saveWeek($("#scope").value));
-$("#restore").onclick = () => replaceDraft(() => saveWeek("restore"));
+$("#save-all").onclick = () => run(async () => {
+  const others = sizes.filter(other => other !== size);
+  stash();
+  if (others.some(other => drafts[other].dirty) &&
+    !confirm("Save these hours to every raid size, replacing unsaved changes to the other sizes?")) return;
+  await saveWeek($("#scope").value, others);
+});
+$("#restore").onclick = () => run(async () => {
+  if (!dirty || confirm("Discard unsaved changes to this week?")) await saveWeek("restore");
+});
 $("#copy").onclick = () => run(async () => {
-  if ((selected.size || partial.size) && !confirm("Replace this week’s selected hours with last week’s hours?")) return;
+  if (!keeps("last week’s hours")) return;
   const previous = await api(endpoint(target, dateLabel(week.week, -7), week.timeZone));
+  const { slots, partialSlots } = previous.agendas.find(agenda => agenda.size === size);
   const previousIndex = calendarIndex(previous.calendar);
-  const available = new Set(previous.slots);
+  const available = new Set(slots);
   const starts = new Map(previous.calendar.slots.map(slot => [slot.start, slot]));
   // Copy by wall-clock half hour; report each local hour that needs a second look.
-  const review = new Set(previous.partialSlots.map(start => starts.get(start).day + "/" + starts.get(start).time.slice(0, 2)));
+  const review = new Set(partialSlots.map(start => starts.get(start).day + "/" + starts.get(start).time.slice(0, 2)));
   const copied = new Set();
   for (const slot of previous.calendar.slots) {
     if (!available.has(slot.start)) continue;
@@ -578,14 +621,15 @@ $("#copy").onclick = () => run(async () => {
     if (previousIndex.get(key).length === 1 && matches?.length === 1) copied.add(matches[0].start);
     else review.add(slot.day + "/" + slot.time.slice(0, 2));
   }
-  remember();
-  selected = copied;
-  partial = new Set();
-  for (const cell of cells) render(cell);
-  anchor = undefined;
-  dirty = true;
-  status("Previous week copied." + (review.size ? " Review " + review.size + " partial, skipped or repeated hours." : ""));
+  replaceHours(copied, "Previous week copied.", review.size, "partial, skipped or repeated hours");
 });
+// The same week of another raid size has the same half hours; partly available hours stay for review.
+for (const button of document.querySelectorAll(".copy-size")) button.onclick = () => {
+  const from = drafts[button.dataset.size];
+  if (!keeps("the " + button.dataset.size + "-player hours")) return;
+  replaceHours(from.selected, button.dataset.size + "-player hours copied.",
+    cells.filter(cell => cell.starts.some(start => from.partial.has(start))).length, "partly available hours");
+};
 $("#find-account").onsubmit = event => {
   event.preventDefault();
   run(async () => {
@@ -603,7 +647,7 @@ $("#find-account").onsubmit = event => {
   });
 };
 window.addEventListener("beforeunload", event => {
-  if (dirty) { event.preventDefault(); event.returnValue = true; }
+  if (unsaved()) { event.preventDefault(); event.returnValue = true; }
 });
 await run(async () => {
   me = await api("/api/auth/me");

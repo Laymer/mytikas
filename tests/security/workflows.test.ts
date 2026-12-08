@@ -69,30 +69,33 @@ test('two agenda owners save independently and an administrator edits the select
   assert.equal(secondView.status, 200);
   const firstSlot = firstView.data.calendar.slots[2].start as string;
   const otherSlot = secondView.data.calendar.slots[9].start as string;
+  // Both owners edit their 10-player agendas.
   const payload = (revision: number, slots: string[]) => ({
-    timeZone: firstView.data.timeZone, revision, slots, preferences: firstView.data.preferences,
+    timeZone: firstView.data.timeZone, size: 10, revision, slots,
   });
+  const ten = (view: { agendas: { size: number; revision: number; slots: string[] }[] }) =>
+    view.agendas.find(agenda => agenda.size === 10)!;
   assert.equal((await owner.request(week, payload(0, [firstSlot]))).status, 200);
   assert.equal((await other.request(week, payload(0, [otherSlot]))).status, 200);
   const separate = (await other.request(week)).data;
-  assert.deepEqual(separate.slots, [otherSlot]);
-  assert.equal(separate.revision, 1);
+  assert.deepEqual(ten(separate).slots, [otherSlot]);
+  assert.equal(ten(separate).revision, 1);
   const target = week + '&userId=' + member.data.user.id;
   const staffView = await admin.request(target);
   assert.equal(staffView.status, 200);
-  assert.deepEqual(staffView.data.slots, [firstSlot]);
-  assert.equal(staffView.data.revision, 1);
+  assert.deepEqual(ten(staffView.data).slots, [firstSlot]);
+  assert.equal(ten(staffView.data).revision, 1);
   const updated = await admin.request(target, payload(1, []));
   assert.equal(updated.status, 200);
-  assert.equal(updated.data.revision, 2);
-  assert.deepEqual(updated.data.slots, []);
+  assert.equal(ten(updated.data).revision, 2);
+  assert.deepEqual(ten(updated.data).slots, []);
   const saved = (await owner.request(week)).data;
-  assert.deepEqual(saved.slots, []);
-  assert.equal(saved.revision, 2);
+  assert.deepEqual(ten(saved).slots, []);
+  assert.equal(ten(saved).revision, 2);
   assert.equal((await owner.request(week, payload(1, [firstSlot]))).status, 409);
   assert.deepEqual((await owner.request(week)).data, saved);
   assert.deepEqual((await other.request(week)).data, separate);
-  const rows = await h.pool.query('SELECT user_id, revision FROM raid_agendas ORDER BY user_id');
+  const rows = await h.pool.query('SELECT user_id, revision FROM raid_size_agendas WHERE raid_size=10 ORDER BY user_id');
   const revisions = new Map(rows.rows.map(row => [row.user_id, row.revision]));
   assert.equal(revisions.size, 2);
   assert.equal(revisions.get(member.data.user.id), 2);

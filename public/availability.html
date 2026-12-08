@@ -7,7 +7,7 @@
   <link rel="icon" href="/assets/crest.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/application.css?v=account-menu">
-  <link rel="stylesheet" href="/availability.css">
+  <link rel="stylesheet" href="/availability.css?v=raid-sizes">
   <link rel="stylesheet" href="/ranked-calendar.css">
   <link rel="stylesheet" href="/theme.css">
 </head>
@@ -18,7 +18,7 @@
     <nav aria-label="Main navigation"><a href="/">The summit</a><a href="/fighters.html">Our fighters</a><a href="/account.html">Your account</a></nav>
   </header>
   <main class="portal" id="workspace">
-    <div class="portal-intro"><h1>Raid availability</h1><p>Choose the hours you can raid this week.</p></div>
+    <div class="portal-intro"><h1>Raid availability</h1><p>Choose the hours you can raid each week, with a separate agenda for 10, 20 and 40-player raids.</p></div>
     <p id="message" role="alert" tabindex="-1" hidden></p>
     <p id="signin" hidden><a href="/account.html">Sign in</a> to open your weekly agenda.</p>
     <fieldset id="planner" hidden>
@@ -49,10 +49,14 @@
       </section>
       <section class="card agenda-card" aria-labelledby="owner">
         <div class="agenda-bar">
-          <div class="agenda-title"><h2 id="owner">My agenda</h2><p id="selection" role="status"></p></div>
+          <div class="agenda-title">
+            <div class="agenda-heading"><h2 id="owner">My agenda</h2><label>Raid size <select id="agenda-size"><option value="10">10 players</option><option value="20">20 players</option><option value="40">40 players</option></select></label></div>
+            <p id="selection" role="status"></p>
+          </div>
           <div class="agenda-actions">
             <label>Save for <select id="scope"><option value="recurring">This and following weeks</option><option value="dated">This week only</option></select></label>
-            <button id="save" type="button" class="primary" aria-keyshortcuts="Control+S Meta+S">Save availability</button>
+            <button id="save" type="button" class="primary" aria-keyshortcuts="Control+S Meta+S">Save 10-player agenda</button>
+            <button id="save-all" type="button" class="secondary">Save to all sizes</button>
             <button id="reload" type="button" class="secondary">Reload week</button>
             <button type="button" id="restore" class="secondary" hidden>Restore usual schedule</button>
           </div>
@@ -60,9 +64,9 @@
         <div class="week-navigation"><button id="previous" type="button">Previous week</button><strong id="week-label"></strong><button id="next" type="button">Next week</button></div>
         <label for="zone">Agenda time zone</label><select id="zone"></select>
         <p id="zone-hint" class="meta">Saved times stay at the same instant when you change zones.</p>
-        <div class="planner-controls"><button type="button" id="copy">Copy previous week’s hours</button><button type="button" id="undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button><button type="button" id="clear">Clear week</button></div>
+        <div class="planner-controls"><button type="button" id="copy">Copy previous week’s hours</button><button type="button" class="copy-size">Copy 20-player hours</button><button type="button" class="copy-size">Copy 40-player hours</button><button type="button" id="undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>Undo</button><button type="button" id="clear">Clear week</button></div>
         <p id="source"></p>
-        <div id="preferences"></div>
+        <p id="size-note" hidden></p>
         <p id="grid-hint">Click or drag across hours to fill them; start on a filled hour to clear instead. Click or drag the hour and day headings to fill whole rows or days, and Shift+click to repeat your last change up to another cell. On a touch screen, tap to toggle an hour, or hold briefly and then drag. With a keyboard, arrow keys move, Space toggles and Shift+arrow keys extend. A half mark (½) means only part of that hour is available.</p>
         <div id="grid-scroll" class="agenda-scroll" role="region" aria-label="Weekly availability" tabindex="0">
           <table id="agenda" aria-describedby="grid-hint"><thead></thead><tbody></tbody></table>
@@ -72,6 +76,6 @@
     <noscript>Enable JavaScript to manage your raid availability.</noscript>
   </main>
   <footer><span>OLYMPUS MYTIKAS · US PVP</span><a href="/account.html">Member Home</a></footer>
-  <script type="module" src="/availability.js?v=account-menu"></script><script src="/runtime.js"></script>
+  <script type="module" src="/availability.js?v=raid-sizes"></script><script src="/runtime.js"></script>
 </body>
 </html>

@@ -33,11 +33,9 @@ GRANT INSERT (version, notes, sha256, archive, submitted_by),
   SELECT (id, version, notes, sha256, created_at, status, archive_id, pr_number, detail, curseforge_file_id)
   ON addon_submissions TO :"runtime_role";
 GRANT USAGE ON SEQUENCE addon_submissions_id_seq TO :"runtime_role";
--- Weekly raid agendas are initialized on the first save.
-GRANT SELECT, INSERT, UPDATE ON raid_agendas, raid_week_preferences TO :"runtime_role";
-GRANT SELECT, INSERT, DELETE ON raid_availability TO :"runtime_role";
-GRANT SELECT, INSERT, DELETE ON raid_usual_hours, raid_usual_sizes TO :"runtime_role";
-GRANT DELETE ON raid_week_preferences TO :"runtime_role";
+-- Weekly raid agendas, one per raid size, are initialized on the first save.
+GRANT SELECT, INSERT, UPDATE ON raid_agendas, raid_size_agendas TO :"runtime_role";
+GRANT SELECT, INSERT, DELETE ON raid_availability, raid_usual_hours TO :"runtime_role";
 -- Site design history is append-only.
 GRANT SELECT, INSERT ON site_theme_events TO :"runtime_role";
 GRANT USAGE ON SEQUENCE site_theme_events_id_seq TO :"runtime_role";

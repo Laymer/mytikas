@@ -75,14 +75,15 @@ try {
   const blank = await user.request(agendaPath + '&timeZone=Europe/Budapest');
   assert.equal(blank.status,200);
   const slots = blank.data.calendar.slots.slice(0,4).map((slot: {start: string}) => slot.start);
-  const draft = {revision:0,scope:'recurring',timeZone:'Europe/Budapest',slots,preferences:[{week:guildWeek,sizes:[10]}]};
+  // Only the 10-player agenda gets hours; the 20 and 40-player agendas stay empty.
+  const draft = {size:10,revision:0,scope:'recurring',timeZone:'Europe/Budapest',slots};
   assert.equal((await user.request(agendaPath,draft)).status,200);
   const suggestions = await user.request('/api/raid-availability/suggestions?week=' + guildWeek);
   assert.equal(suggestions.status,200);
   assert.deepEqual(suggestions.data.raids.map((raid: {best: {count:number} | null}) => raid.best?.count ?? 0),[1,0,0]);
   assert.equal((await admin.request('/api/raid-availability/overlap?week=2099-11-11&size=10')).data.calendar.slots[0].count,1);
   assert.equal((await user.request(agendaPath,{...draft,scope:'dated',revision:1,slots:[]})).status,200);
-  assert.deepEqual((await user.request(agendaPath,{...draft,scope:'restore',revision:2,slots:[]})).data.slots,slots);
+  assert.deepEqual((await user.request(agendaPath,{...draft,scope:'restore',revision:2,slots:[]})).data.agendas[0].slots,slots);
   assert.equal((await user.request('/api/auth/logout',{})).status,200);
   await user.login('runtime.applicant@example.test');
   await cleanupTick(pool);

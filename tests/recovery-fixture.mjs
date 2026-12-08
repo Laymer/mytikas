@@ -25,10 +25,13 @@ INSERT INTO events(application_id,actor_id,from_status,to_status,method)
  ('${recoveryRemoved}','${recoveryUser}','JOINED','REMOVED','MANUAL');
 UPDATE roster_slots SET application_id='${recoveryMember}' WHERE position=0;
 UPDATE rosters SET revision=9;
-INSERT INTO raid_agendas(user_id,time_zone,revision) VALUES ('${recoveryUser}','America/New_York',2);
-INSERT INTO raid_availability(user_id,starts_at) VALUES
- ('${recoveryUser}','2026-12-03T00:00:00Z'),('${recoveryUser}','2026-12-03T00:15:00Z');
-INSERT INTO raid_week_preferences(user_id,guild_week,raid_sizes) VALUES ('${recoveryUser}','2026-12-02',ARRAY[10,40]);
+INSERT INTO raid_agendas(user_id,time_zone) VALUES ('${recoveryUser}','America/New_York');
+INSERT INTO raid_size_agendas(user_id,raid_size,revision,dated_hours) VALUES
+ ('${recoveryUser}',10,2,'{[2026-12-02T05:00:00Z,2026-12-09T05:00:00Z)}'),
+ ('${recoveryUser}',40,2,'{[2026-12-02T05:00:00Z,2026-12-09T05:00:00Z)}');
+INSERT INTO raid_availability(user_id,raid_size,starts_at) VALUES
+ ('${recoveryUser}',10,'2026-12-03T00:00:00Z'),('${recoveryUser}',10,'2026-12-03T00:15:00Z'),
+ ('${recoveryUser}',40,'2026-12-03T00:00:00Z'),('${recoveryUser}',40,'2026-12-03T00:15:00Z');
 UPDATE class_jobs SET attempts=3,available_at='2100-01-01',lease_token='10000000-0000-0000-0000-000000000005',lease_until='2100-01-02';
 INSERT INTO email_tokens(id,user_id,purpose,digest,expires_at)
  VALUES ('10000000-0000-0000-0000-000000000006','${recoveryUser}','VERIFY',repeat('1',64),'2100-01-01'),

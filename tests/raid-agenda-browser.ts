@@ -57,6 +57,7 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   const hourLabel = (hour: number) => page.locator(`.hour-fill[data-hour="${hour}"]`);
   const dayLabel = (day: number) => page.locator(`.day-fill[data-fill-day="${day}"]`);
   const scroller = page.locator("#grid-scroll");
+  const sizePicker = page.locator("#agenda-size"), sizeOptions = sizePicker.locator("option");
   const centre = async (target: Locator) => {
     await target.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
     const box = (await target.boundingBox())!;
@@ -241,13 +242,36 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
   await expect(slot(6, "23:00")).toBeFocused();
-  const preference = page.locator("#preferences input").first();
-  await preference.uncheck();
-  // Undo is ignored inside form fields, but the button restores raid sizes too.
+  // Each raid size is a separate agenda with its own draft. Sizes without hours are flagged.
+  await expect(sizePicker).toHaveValue("10");
+  await expect(sizeOptions).toHaveText(["10 players — unsaved", "20 players — no hours", "40 players — no hours"]);
+  await expect(page.locator("#size-note")).toBeHidden();
+  await sizePicker.selectOption("20");
+  await expect(pressed).toHaveCount(0);
+  await expect(page.locator("#save")).toHaveText("Save 20-player agenda");
+  await expect(page.locator("#size-note")).toContainText("No 20-player hours this week.");
+  await expect(page.locator("#selection")).toContainText("10-player agenda unsaved.");
+  await expect(page.locator("#undo")).toBeDisabled();
+  // Copying another size's draft is one step Undo reverts; copying over hours asks first.
+  await page.getByRole("button", { name: "Copy 10-player hours" }).click();
+  await expect(pressed).toHaveCount(2);
+  await expect(page.locator("#selection")).toContainText("10-player hours copied. 2 hours selected.");
+  await expect(page.locator("#size-note")).toBeHidden();
+  page.once("dialog", d => d.dismiss());
+  await page.getByRole("button", { name: "Copy 40-player hours" }).click();
+  await expect(pressed).toHaveCount(2);
+  // Undo is ignored inside form fields, but the button still reverts the copy.
+  await sizePicker.focus();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(preference).not.toBeChecked();
+  await expect(pressed).toHaveCount(2);
   await page.locator("#undo").click();
-  await expect(preference).toBeChecked();
+  await expect(pressed).toHaveCount(0);
+  await expect(sizeOptions.nth(1)).toHaveText("20 players — no hours");
+  await page.getByRole("button", { name: "Copy 10-player hours" }).click();
+  await sizePicker.selectOption("10");
+  await expect(pressed).toHaveCount(2);
+  await expect(page.locator("#undo")).toBeEnabled();
+  await expect(sizeOptions).toHaveText(["10 players — unsaved", "20 players — unsaved", "40 players — no hours"]);
   await page.locator("#scope").selectOption("dated");
   // The save bar stays pinned while the grid scrolls past it.
   await page.locator("#agenda tbody tr").nth(23).evaluate(row => row.scrollIntoView({ block: "end", behavior: "instant" }));
@@ -256,16 +280,22 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.locator("#selection")).toContainText("Availability saved.");
   await expect(page.locator("#undo")).toBeDisabled();
-  const week = await preference.getAttribute("data-week");
+  // Saving stores only the size on screen; the other draft stays unsaved.
+  await expect(page.locator("#selection")).toContainText("20-player agenda unsaved.");
+  await expect(sizeOptions).toHaveText(["10 players", "20 players — unsaved", "40 players — no hours"]);
+  // The suggestions picker offers the guild weeks of this agenda week, starting with its own.
+  const week = await page.locator("#guild-week option").first().getAttribute("value");
   const savedEndpoint = "/api/raid-availability/week?week=" + week;
   const stored = (await player.request(savedEndpoint)).data;
-  expect(stored.slots).toHaveLength(4);
+  expect(stored.agendas[0].slots).toHaveLength(4);
+  expect(stored.agendas[1].slots).toHaveLength(0);
   expect(stored.timeZone).toBe("America/New_York");
 
   // A delayed admin save must preserve the member's draft and require a reload.
   const admin = new Client(origin);
   await admin.login();
-  expect((await admin.request(savedEndpoint + "&userId=" + playerId, stored)).status).toBe(200);
+  const { revision, slots } = stored.agendas[0];
+  expect((await admin.request(savedEndpoint + "&userId=" + playerId, { size: 10, revision, slots, timeZone: stored.timeZone })).status).toBe(200);
   await first.click();
   await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
@@ -284,9 +314,15 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await expect(page.locator("#selection")).toContainText("Previous week copied. 2 hours selected.");
   page.once("dialog", d => d.dismiss());
   await page.locator("#copy").click();
+  // Leaving the week asks first while any size has unsaved changes, even one not on screen.
+  await sizePicker.selectOption("40");
+  page.once("dialog", d => d.dismiss());
+  await page.locator("#previous").click();
+  await expect(sizeOptions.first()).toHaveText("10 players — unsaved");
   page.once("dialog", d => d.accept());
   await page.locator("#previous").click();
   await enabled();
+  await expect(sizeOptions.first()).toHaveText("10 players");
 
   // The admin selects this account without exposing the member picker to others.
   await page.context().clearCookies();
@@ -294,6 +330,9 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await checkpoint();
   await page.goto(path);
   await expect(page.locator("#suggestions")).toBeVisible();
+  // The page reopens the raid size picked last.
+  await expect(sizePicker).toHaveValue("40");
+  await expect(page.locator("#save")).toHaveText("Save 40-player agenda");
   await expect(page.locator("#raids")).toContainText("No two-hour window yet.");
   expect(await page.locator("#suggestions").evaluate(suggestions =>
     Boolean(suggestions.compareDocumentPosition(document.querySelector("#agenda")!) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -315,12 +354,28 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   const ranks = page.locator("#raids ol > li[data-rank]");
   const calendar = page.locator("#ranked-calendar");
   await expect(ranks).toHaveCount(1);
+  // Saving to all sizes asks before replacing another size's unsaved changes.
+  await slot(0, "20:00").click();
+  await sizePicker.selectOption("10");
   await drag(slot(0, "12:00"), slot(0, "15:00"));
   await expect(page.locator("#selection")).toContainText("6 hours selected.");
-  await page.locator(`#preferences input[data-week="${week}"][value="40"]`).uncheck();
+  await expect(page.locator("#selection")).toContainText("40-player agenda unsaved.");
+  await page.locator("#scope").selectOption("dated");
+  page.once("dialog", d => d.dismiss());
+  await page.locator("#save-all").click();
+  await expect(sizeOptions).toHaveText(["10 players — unsaved", "20 players — no hours", "40 players — unsaved"]);
+  page.once("dialog", d => d.accept());
+  await page.locator("#save-all").click();
+  await expect(page.locator("#selection")).toContainText("Availability saved for every raid size.");
+  await expect(sizeOptions).toHaveText(["10 players", "20 players", "40 players"]);
+  // The 40-player agenda then drops these hours on its own.
+  await sizePicker.selectOption("40");
+  await expect(pressed).toHaveCount(6);
+  await page.locator("#clear").click();
   await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
   await expect(ranks).toHaveCount(3);
+  await expect(page.locator("#size-note")).toContainText("No 40-player hours this week.");
   const card = (rank: number) => ranks.nth(rank - 1);
   const block = (rank: number) => calendar.locator(`.rank-slot[data-rank="${rank}"]`);
   const inspector = calendar.locator(".rank-inspect");
@@ -455,6 +510,12 @@ export async function raidAgendaBrowser(page: Page, h: Awaited<ReturnType<typeof
   await page.locator("#scope").selectOption("dated");
   await page.locator("#save").click();
   await expect(page.locator("#source")).toContainText("dated exception");
+  // Restoring the usual schedule asks before dropping unsaved changes to this week.
+  await slot(1,"21:00").click();
+  page.once("dialog", d => d.dismiss());
+  await page.locator("#restore").click();
+  await expect(slot(1,"21:00")).toHaveAttribute("aria-pressed","true");
+  await page.locator("#undo").click();
   await page.locator("#restore").click();
   await expect(slot(1,"20:00")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("#restore")).toBeHidden();

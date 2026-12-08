@@ -6,7 +6,7 @@
 #find-account input { width: min(100%, 26rem); }
 #zone { max-width: 26rem; }
 #planner .planner-controls button, .week-navigation button { margin: 0; }
-#matches, #preferences, #grid-hint { margin: 1rem 0; }
+#matches, #grid-hint { margin: 1rem 0; }
 #grid-hint, #selection { font: 0.95rem/1.5 Arial, sans-serif; }
 #selection { min-height: 1.5em; }
 .agenda-scroll { overflow: auto; max-height: 65vh; border: 1px solid #69726c; }
@@ -16,8 +16,6 @@
 :is(#agenda, #overlap-grid) th:first-child { position: sticky; left: 0; width: 4.4rem; background: #25302e; }
 :is(#agenda, #overlap-grid) thead th:first-child { z-index: 3; }
 #agenda td.empty { background: repeating-linear-gradient(45deg,#1b201e,#1b201e 3px,#38403c 3px,#38403c 5px); color: white; }
-#preferences fieldset { border: 1px solid #59645d; margin: .75rem 0; padding: .65rem 1rem; }
-#preferences label { display: inline-flex; align-items: center; gap: .4rem; margin: .4rem .9rem .4rem 0; }
 #suggestions { border-top: 3px solid var(--gold); }
 .suggestion-header, .suggestion-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
 .suggestion-header { justify-content: space-between; gap: 1.25rem; }
@@ -72,13 +70,18 @@
   background: #13191a; border-bottom: 1px solid #ba965c59; box-shadow: 0 12px 16px -14px #000;
 }
 .agenda-title { min-width: 0; }
-.card .agenda-title h2 { margin: 0; }
+.card .agenda-title h2 { margin: 0; min-width: 0; }
+/* The raid size picker sits beside the agenda heading: each size is a separate agenda. */
+.agenda-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
+.portal .agenda-heading label { min-width: 0; max-width: 100%; }
+.portal .agenda-heading select { min-width: 0; }
 .agenda-bar #selection { margin: .25rem 0 0; color: #b6beba; }
 .agenda-bar.is-dirty #selection { color: var(--text); }
 .agenda-bar.is-dirty #selection::before { content: "●"; margin-right: .45rem; color: var(--gold); }
 .agenda-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.portal .agenda-actions label { display: flex; align-items: center; gap: .5rem; margin: 0; }
-.portal .agenda-actions select { width: auto; padding: .6rem; }
+.portal :is(.agenda-actions, .agenda-heading) label { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.portal :is(.agenda-actions, .agenda-heading) select { width: auto; padding: .6rem; }
+#size-note { margin: 1rem 0; padding: .6rem .9rem; border-left: 3px solid var(--gold); background: #22241e; font: .95rem/1.5 Arial, sans-serif; }
 #planner .agenda-actions button { margin: 0; }
 #save { padding-inline: 1.6rem; font-size: 13px; }
 .agenda-bar.is-dirty #save { box-shadow: 0 0 0 3px #ba965c66; }
@@ -113,6 +116,7 @@
   .agenda-bar { gap: .45rem; padding-block: .6rem; }
   .card .agenda-title h2 { font-size: 1.5rem; }
   .agenda-bar #selection { margin: 0; font-size: .82rem; }
+  .portal .agenda-heading select { padding: .45rem; }
   .agenda-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; gap: .45rem; }
   .portal .agenda-actions label { grid-column: 1 / -1; }
   .portal .agenda-actions select { flex: 1; min-width: 0; padding: .45rem; }

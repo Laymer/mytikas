@@ -16,7 +16,7 @@ export async function checkCalendarEdges(page: Page) {
     }, {times: 1});
     await page.goto(new URL("/availability.html" + query, page.url()).href);
     await expect(page.locator("#zone")).toHaveValue(zone);
-    await expect(page.locator(`#preferences input[data-week="${week}"]`)).toHaveCount(3);
+    await expect(page.locator(`#guild-week option[value="${week}"]`)).toHaveCount(1);
     await expect(planner).toBeEnabled();
   }
   async function save() {
