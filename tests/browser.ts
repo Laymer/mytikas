@@ -1,5 +1,6 @@
 import { fightersBrowser } from "./fighters-browser.js";
 import {activateBrowser} from "./browser-activation.js";
+import { themesBrowser } from "./theme-browser.js";
 import { chromium, firefox, webkit, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -127,6 +128,21 @@ try {
   await expect(staff.locator("#published-rules")).toContainText(
     "Rules version 2",
   );
+  // Admins switch the design for everyone; the page restyles without a reload.
+  const bodyBackground = () => staff.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(staff.getByLabel("Active design")).toHaveValue("classic");
+  await staff.getByLabel("Active design").selectOption("marble");
+  await staff.getByRole("button", { name: "Save design" }).click();
+  await expect(staff.locator("#message")).toHaveText("Site design saved.");
+  await expect.poll(bodyBackground).toBe("rgb(245, 241, 233)");
+  await checkpoint(staff);
+  await staff.reload();
+  await expect(staff.locator("#detail .tag")).toHaveText("REOPENED");
+  await staff.getByText("Admin tools · rules and account roles", { exact: true }).click();
+  await expect(staff.getByLabel("Active design")).toHaveValue("marble");
+  await staff.getByLabel("Active design").selectOption("classic");
+  await staff.getByRole("button", { name: "Save design" }).click();
+  await expect.poll(bodyBackground).toBe("rgb(12, 16, 17)");
   await checkpoint(applicant);
   await applicant.reload();
   await expect(applicant.locator(".tag")).toHaveText("REOPENED");
@@ -244,6 +260,7 @@ try {
   await expect(staff.getByRole("heading", { name: "Your staff account" })).toBeVisible();
   await expect(staff.getByRole("link", { name: "Admin panel" })).toBeVisible();
   await checkpoint(staff);
+  await themesBrowser(browser, h.cfg.origin);
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },
   });

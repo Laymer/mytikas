@@ -717,6 +717,51 @@ scenario("database and application restart preserve login sessions, rules, appli
   assert.equal((await admin.request("/api/rules")).data.id, 2);
 });
 
+scenario("only admins choose the site design; every page receives it and falls back to the current UI", async () => {
+  const admin = await staff(), mod = await staff("mod@example.test"), { account: alice } = await applicant();
+  const stylesheet = () => fetch(h.cfg.origin + "/theme.css");
+  let css = await stylesheet();
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get("content-type")!, /^text\/css/);
+  assert.equal(css.headers.get("cache-control"), "no-cache");
+  assert.equal(await css.text(), "", "The current UI needs no extra stylesheet");
+  assert.equal((await admin.request("/api/admin/theme")).data.theme, "classic");
+  for (const account of [alice, mod]) {
+    assert.equal((await account.request("/api/admin/theme")).status, 403);
+    assert.equal((await account.request("/api/admin/theme", { theme: "night" })).status, 403);
+  }
+  assert.equal((await client().request("/api/admin/theme")).status, 401);
+  for (const theme of ["neon", "", 3, null, ["night"]])
+    assert.equal((await admin.request("/api/admin/theme", { theme })).status, 400);
+  assert.equal((await admin.request("/api/admin/theme", { theme: "night" }, { "X-CSRF-Token": "0".repeat(64) })).status, 403);
+  assert.equal((await h.pool.query("SELECT count(*) FROM site_theme_events")).rows[0].count, "0");
+  for (const [theme, marker] of [["marble", "--bg: #f5f1e9"], ["night", "--bg: #0a101d"], ["warcamp", "--bg: #17100e"]] as const) {
+    const saved = await admin.request("/api/admin/theme", { theme });
+    assert.deepEqual([saved.status, saved.data], [200, { theme }]);
+    assert.equal((await admin.request("/api/admin/theme")).data.theme, theme);
+    css = await stylesheet();
+    const text = await css.text();
+    assert.ok(text.includes("Shared layer for the alternative designs") && text.includes(marker), theme);
+    const etag = css.headers.get("etag")!;
+    // A browser revalidating its cached copy (fetch() itself would add Cache-Control: no-cache).
+    const revalidated = await fetch(h.cfg.origin + "/theme.css", { headers: { "If-None-Match": etag, "Cache-Control": "max-age=0" } });
+    assert.equal(revalidated.status, 304);
+  }
+  assert.equal((await admin.request("/api/admin/theme", { theme: "classic" })).status, 200);
+  assert.equal(await (await stylesheet()).text(), "");
+  const history = await h.pool.query("SELECT theme, actor_id FROM site_theme_events ORDER BY id");
+  assert.deepEqual(history.rows.map(r => r.theme), ["marble", "night", "warcamp", "classic"]);
+  assert.ok(history.rows.every(r => r.actor_id === h.admin.id));
+  await h.pool.query("INSERT INTO site_theme_events(theme,actor_id) VALUES ('night',$1)", [h.admin.id]);
+  await h.pool.query("ALTER TABLE site_theme_events RENAME TO site_theme_events_unavailable");
+  try {
+    css = await stylesheet();
+    assert.deepEqual([css.status, await css.text()], [200, ""], "A failed lookup keeps the current UI");
+  } finally {
+    await h.pool.query("ALTER TABLE site_theme_events_unavailable RENAME TO site_theme_events");
+  }
+});
+
 const fallbackSeed = process.env.P18_CASE_SEED;
 const ordered = fallbackSeed === undefined ? cases : seededOrder(cases, Number(fallbackSeed));
 for (const { name, run } of ordered) test(name, run);
