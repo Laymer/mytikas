@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, expect } from "@playwright/test";
 import { harness, Client } from "./harness.ts";
+import { openMyTikas } from "./nav.ts";
 import { checkpoints } from "../racing/assets/course.js";
 const h = await harness(),
   sessions = [],
@@ -59,6 +60,7 @@ try {
       }),
     );
     await page.goto(h.cfg.origin + "/account.html");
+    await openMyTikas(page);
     await page
       .getByRole("navigation")
       .getByRole("link", { name: "Mytikas Wave", exact: true })
