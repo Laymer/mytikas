@@ -1,0 +1,137 @@
+/* Shared layer for the alternative designs. Layered after the current UI stylesheets:
+   it only repaints and re-spaces. Each theme file after it supplies the variables and artwork. */
+:root { --gold: var(--accent); --ink: var(--bg); }
+html { scroll-padding-top: 90px; }
+body { font: 17px/1.65 var(--body-font); background: var(--bg); color: var(--text); accent-color: var(--accent); }
+h1, h2, h3, .sub, blockquote, .split .lead, .app-row strong, .choice-time { font-family: var(--head-font); }
+h1, h2 { letter-spacing: -.01em; line-height: 1.12; }
+h1 { font-size: clamp(2.8rem, 7vw, 6.5rem); }
+h2 { font-size: clamp(2rem, 4vw, 3.4rem); }
+a:hover { color: var(--accent); }
+a:focus-visible, summary:focus-visible, button:focus-visible,
+.portal input:focus-visible, .portal textarea:focus-visible, .portal select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip:focus { background: var(--surface); color: var(--text); z-index: 200; }
+
+header { position: sticky; top: 0; z-index: 20; min-height: 0; padding: 10px 4%; background: var(--head-bg); color: var(--head-text); border-bottom: 1px solid var(--line); }
+/* The agenda pins its own save bar, so the page header must scroll away there. */
+body:has(.agenda-card:not([hidden])) header { position: relative; }
+.brand { min-height: 44px; font: 700 13px var(--body-font); }
+.brand img { content: var(--crest); width: 42px; height: 42px; }
+.brand span, header a:hover { color: var(--head-accent); }
+nav { gap: 4px; font: 600 14px/1 var(--body-font); letter-spacing: .02em; text-transform: none; }
+nav a { padding: 0 13px; border-radius: var(--radius); }
+nav a:hover { background: var(--head-hover); }
+nav a[aria-current="page"] { background: var(--head-hover); box-shadow: inset 0 -3px var(--head-accent); }
+
+.eyebrow { color: var(--accent); font: 700 12px/1.6 var(--body-font); }
+.hero { background: var(--hero-shade), var(--hero) center bottom / cover; color: var(--hero-text); min-height: 600px; height: calc(100svh - 70px); }
+.hero .eyebrow, .hero .sub { color: var(--hero-accent); }
+.hero .intro { color: var(--hero-text); }
+.hero-foot { color: var(--hero-text); border-color: var(--line); background: var(--hero-foot); font-family: var(--body-font); }
+.hero .button { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.button { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius); min-height: 48px; font: 700 13px var(--body-font); background: var(--surface); border-color: var(--line-strong); }
+.section { border-color: var(--line); }
+.split p, .narrow, article, .archive > p, .muted, footer { color: var(--muted); }
+.split .lead { color: var(--text); }
+.silence { background: var(--surface-2); }
+.archive { background: var(--surface); }
+.recruitment { background: radial-gradient(ellipse at bottom, var(--accent-soft), transparent 70%); }
+.recruitment img { content: var(--crest); width: 100px; height: 100px; }
+blockquote, details { border-color: var(--line); }
+footer { border-top: 1px solid var(--line); font-family: var(--body-font); font-size: 13px; }
+
+.portal { padding-top: 28px; }
+.portal-intro { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 30px clamp(20px, 4vw, 44px); margin-bottom: 28px; color: var(--hero-text); background: var(--intro-shade), var(--hero) center 62% / cover; }
+.portal-intro h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); margin: 0; }
+.portal-intro > p { margin-block: 8px 0; }
+.portal-intro > p:last-child { color: var(--hero-text); }
+.portal-intro .eyebrow { color: var(--hero-accent); margin-bottom: 6px; }
+
+.card { background: var(--surface); border-color: var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.card h2 { font-size: 1.9rem; }
+.card h3 { color: var(--accent); }
+.portal label { font-family: var(--body-font); font-weight: 600; }
+.portal input:not([type="checkbox"]), .portal textarea, .portal select { min-height: 46px; background: var(--input-bg); border-color: var(--line-strong); border-radius: var(--radius); font-family: var(--body-font); }
+button, .portal .button { min-height: 44px; border-radius: var(--radius); border-color: var(--line-strong); background: var(--surface-2); color: var(--text); font: 700 13px/1.4 var(--body-font); letter-spacing: .02em; text-transform: none; transition: background-color .15s, border-color .15s; }
+button:hover, .portal .button:hover { background: var(--hover); border-color: var(--accent); }
+.secondary { background: transparent; }
+button.primary, .portal button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.primary:hover, .portal button[type="submit"]:hover { background: var(--accent-hover); }
+.rules { background: var(--input-bg); font-family: var(--body-font); border-radius: var(--radius); }
+.counter, .meta, .empty { color: var(--muted); font-family: var(--body-font); }
+.tag { color: var(--accent); border-color: var(--line-strong); border-radius: 99px; background: var(--accent-soft); font-family: var(--body-font); font-weight: 700; }
+#message { background: var(--danger-bg); border-color: var(--danger); border-radius: var(--radius); font-family: var(--body-font); }
+#message.success { background: var(--ok-bg); border-color: var(--ok); }
+.app-row, .user-row { border-color: var(--line); }
+.app-row { padding: 14px 10px; border-radius: var(--radius); }
+.app-row:hover { background: var(--hover); }
+.app-row strong, .link { color: var(--accent); }
+
+.roster-cell { background: var(--surface-2); border-color: var(--line); border-radius: var(--radius); color: var(--text); }
+.fighter-grid .roster-cell:is(:hover, :focus-visible) { border-color: var(--accent); }
+.role-tank { color: var(--tank); } .role-healer { color: var(--healer); } .role-dps { color: var(--dps); }
+.class-Warrior { color: var(--c-warrior); } .class-Paladin { color: var(--c-paladin); } .class-Hunter { color: var(--c-hunter); }
+.class-Rogue { color: var(--c-rogue); } .class-Priest { color: var(--c-priest); } .class-Shaman { color: var(--c-shaman); }
+.class-Mage { color: var(--c-mage); } .class-Warlock { color: var(--c-warlock); } .class-Druid { color: var(--c-druid); } .class-unknown { color: var(--muted); }
+dialog { background: var(--surface); color: var(--text); border-color: var(--line-strong); border-radius: var(--radius-lg); }
+
+.blacklist-bot h2 { color: var(--accent); }
+.report-scroll { background: var(--surface); border-color: var(--line); border-radius: var(--radius); }
+.report-scroll thead th { background: var(--surface-2); color: var(--text); border-color: var(--line); }
+.report-scroll tbody tr + tr, .addon-publisher form, .addon-file-list li + li { border-color: var(--line); }
+.report-scroll a, .report-scroll summary { color: var(--accent); }
+.blacklist-page button, .blacklist-page input:not([type="checkbox"]), .addon-publisher button, .addon-file-list li button,
+.addon-publisher input[type="file"], .addon-publisher select, .addon-publisher textarea { min-height: 44px; }
+.file-visibility { color: var(--muted); }
+.addon-publisher .checksum-toggle { background: transparent; }
+
+.agenda-scroll, .rank-scroll { border-color: var(--line-strong); border-radius: var(--radius); }
+:is(#agenda, #overlap-grid) th, :is(#agenda, #overlap-grid) td { border-color: var(--line); }
+:is(#agenda, #overlap-grid) thead th, :is(#agenda, #overlap-grid) th:first-child { background: var(--surface-2); }
+#agenda td.empty { background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 3px, var(--line) 3px, var(--line) 5px); color: var(--text); }
+#preferences fieldset { border-color: var(--line); border-radius: var(--radius); }
+#suggestions { border-top-color: var(--accent); }
+.suggestion-header p, #raids small, .choice-zone, .agenda-bar #selection { color: var(--muted); }
+#raids .raid-choice { background: var(--surface-2); border-color: var(--line); border-radius: var(--radius); }
+#raids li:first-child .raid-choice { background: var(--accent-soft); border-top-color: var(--accent); }
+#raids li.is-active .raid-choice, #raids .raid-choice:focus-visible { outline-color: var(--focus); }
+.choice-rank { color: var(--accent); }
+.choice-count { color: var(--ok); }
+#overlap-grid td button { color: var(--text); }
+#overlap-grid .heat-0 { background: var(--heat-0); } #overlap-grid .heat-1 { background: var(--heat-1); }
+#overlap-grid .heat-2 { background: var(--heat-2); } #overlap-grid .heat-3 { background: var(--heat-3); color: var(--heat-ink); }
+#overlap-grid .heat-4 { background: var(--heat-4); color: var(--heat-ink); }
+.agenda-bar { background: var(--surface); border-color: var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 12px 16px -14px #0008; }
+.agenda-bar.is-dirty #selection { color: var(--text); }
+.agenda-bar.is-dirty #save { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 5px var(--accent); }
+#agenda .slot { background: var(--input-bg); }
+#agenda .slot + .slot { border-color: var(--line-strong); }
+#agenda .slot[aria-pressed="true"] { background: var(--on); color: var(--on-ink); }
+#agenda .slot[aria-pressed="mixed"] { background: repeating-linear-gradient(120deg, var(--on), var(--on) 4px, var(--input-bg) 4px, var(--input-bg) 8px); color: var(--text); }
+#agenda[data-pointer="mouse"] :is(.hour-fill, .day-fill):hover, #agenda :is(.hour-fill, .day-fill).is-hover { background: var(--hover); color: var(--text); }
+#agenda .slot.paint-fill { background: var(--on); color: var(--on-ink); box-shadow: inset 0 0 0 2px var(--focus); }
+#agenda .slot.paint-clear { background: repeating-linear-gradient(135deg, var(--danger-bg) 0 4px, var(--input-bg) 4px 8px); color: var(--text); box-shadow: inset 0 0 0 2px var(--danger); }
+
+.rank-calendar { --window: var(--rank-window); color: var(--text); font-family: var(--body-font); }
+.rank-legend, .rank-inspect { color: var(--muted); }
+.rank-legend strong { color: var(--text); }
+.rank-scroll { background: var(--surface); }
+.rank-timeline thead th, .rank-timeline th:first-child { background: var(--surface-2); color: var(--text); }
+.rank-timeline tbody th, .rank-timeline td { border-color: var(--line); }
+.rank-timeline td:empty { background: repeating-linear-gradient(130deg, var(--surface) 0 2px, var(--line) 2px 3px); }
+.rank-calendar .rank-slot:focus-visible { outline-color: var(--focus); }
+
+@media (max-width: 800px) {
+  /* On phones the header scrolls away so content keeps the screen. */
+  header { position: relative; padding: 8px 12px 0; gap: 4px; }
+  /* Every link stays in view: the menu wraps instead of hiding links past the edge. */
+  nav { width: 100%; gap: 2px; padding-bottom: 6px; }
+  nav a { padding: 0 10px; }
+  .portal { padding: 16px 14px 48px; }
+  .portal-intro { padding: 20px 18px; }
+  .hero { height: auto; min-height: 640px; }
+  .hero-copy { padding: 56px 24px 110px; }
+}
+@media (max-height: 560px) { header { position: relative; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
