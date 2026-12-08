@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { Browser } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import { Client } from "./harness.js";
 import { myTikas } from "./nav.js";
 
@@ -88,9 +88,13 @@ export async function themesBrowser(browser: Browser, origin: string) {
       for (const path of pages) {
         await page.goto(origin + path);
         await page.waitForLoadState("networkidle");
-        // Each page as loaded, then with the My Tikas menu open where the signed-in bar has it.
+        // Each page as loaded, then with the My Tikas menu open where the signed-in bar has it. The pointer
+        // rests away from the bar, so the menu is not opened by hover where the last page had its button.
+        await page.mouse.move(2, viewport.height / 2);
+        const signedIn = await myTikas(page).count() > 0;
+        if (signedIn) await expect(myTikas(page)).toHaveAttribute("aria-expanded", "false");
         const states: [string, Inventory][] = [["", await page.evaluate(inventoryScript) as Inventory]];
-        if (await myTikas(page).count()) {
+        if (signedIn) {
           await myTikas(page).click();
           const list = (await page.locator("#account-menu-list").boundingBox())!;
           assert.ok(list.x >= 0 && list.y >= 0 && list.x + list.width <= viewport.width && list.y + list.height <= viewport.height,
