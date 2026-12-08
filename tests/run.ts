@@ -723,7 +723,7 @@ scenario("only admins choose the site design; every page receives it and falls b
   let css = await stylesheet();
   assert.equal(css.status, 200);
   assert.match(css.headers.get("content-type")!, /^text\/css/);
-  assert.equal(css.headers.get("cache-control"), "no-cache");
+  assert.equal(css.headers.get("cache-control"), "private, no-cache");
   assert.equal(await css.text(), "", "The current UI needs no extra stylesheet");
   assert.equal((await admin.request("/api/admin/theme")).data.theme, "classic");
   for (const account of [alice, mod]) {

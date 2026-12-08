@@ -27,7 +27,9 @@ export function installTheme(app: Express, pool: Pool, admin: RequestHandler) {
     } catch {
       console.error("Site theme unavailable; serving the current UI.");
     }
-    res.set("Cache-Control", "no-cache").type("css").send(css);
+    // private keeps the CDN from storing it or replacing no-cache with its browser cache TTL, so a saved design
+    // reaches every visitor on their next page load.
+    res.set("Cache-Control", "private, no-cache").type("css").send(css);
   });
   app.get("/api/admin/theme", admin, async (_req, res) => {
     res.json({ theme: await activeTheme(pool) });
