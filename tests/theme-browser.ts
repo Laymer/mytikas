@@ -83,6 +83,14 @@ export async function themesBrowser(browser: Browser, origin: string) {
     for (const viewport of viewports) {
       const context = await browser.newContext({ viewport });
       await context.addCookies([{ name, value, url: origin, httpOnly: true, sameSite: "Lax" }]);
+      // Every design is compared on the same fixed roster, and the suite never contacts the armory.
+      await context.route(`${origin}/api/fighters?*`, route => route.fulfill({ json: {
+        fighters: Array.from({ length: 12 }, (_, index) => ({
+          name: `Summit ${index + 1}`, class: index % 2 ? "Druid" : "Warrior", level: 60,
+          armoryUrl: `https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/summit-${index + 1}`,
+        })),
+        total: 30, page: 1, pageCount: 2, updatedAt: "2026-11-20T12:00:00.000Z", stale: false,
+      }}));
       const page = await context.newPage(), errors: string[] = [];
       page.on("pageerror", e => errors.push(e.message));
       for (const path of pages) {
