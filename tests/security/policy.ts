@@ -31,11 +31,11 @@ export const policy: RouteGroup[] = [
   { access: 'admin', effect: 'write', evidence: 'activation-rosters.ts, run.ts, moderation-recovery.ts', routes: [
     'POST /api/admin/applications/:id/remove', 'POST /api/admin/applications/:id/restore', 'POST /api/admin/users/:id/role',
     'POST /api/admin/rules', 'POST /api/admin/rosters/:size', 'POST /api/admin/members/:id/class', 'POST /api/admin/members/:id/refresh-class',
-    'POST /api/blacklist/:id/void', 'POST /api/admin/theme',
+    'POST /api/blacklist/:id/void', 'POST /api/admin/theme', 'POST /api/admin/guild-transition',
   ] },
   { access: 'admin', effect: 'read', evidence: 'run.ts, activation-rosters.ts, blacklist-preview.ts, addon-upload.ts, addon-files.ts', routes: [
     'GET /api/admin/users', 'GET /api/admin/roster-members', 'GET /api/blacklist', 'GET /api/admin/addon/submissions',
-    'GET /api/admin/addon/submissions/:id', 'GET /api/admin/addon-files', 'GET /api/admin/theme',
+    'GET /api/admin/addon/submissions/:id', 'GET /api/admin/addon-files', 'GET /api/admin/theme', 'GET /api/admin/guild-transition',
   ] },
   { access: 'admin', effect: 'zip upload', evidence: 'addon-upload.ts', routes: ['POST /api/admin/addon/releases'] },
   { access: 'admin', effect: 'multipart', evidence: 'addon-files.ts', routes: ['POST /api/admin/addon-files'] },

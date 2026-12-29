@@ -67,6 +67,11 @@ try {
   assert.match(await (await fetch(cfg.origin+'/theme.css')).text(),/--bg: #0a101d/);
   for (const sql of ["UPDATE site_theme_events SET theme='marble'","DELETE FROM site_theme_events"])
     await assert.rejects(pool.query(sql), e => (e as {code:string}).code==='42501');
+  const settings = { showLegacy: false, allowLegacy: true, revision: "0" };
+  assert.equal((await admin.request('/api/admin/guild-transition', settings)).status, 200);
+  assert.equal((await admin.request('/api/admin/guild-transition')).data.showLegacy, false);
+  for (const sql of ["UPDATE guild_transition_events SET show_legacy=true", "DELETE FROM guild_transition_events"])
+    await assert.rejects(pool.query(sql), e => (e as {code:string}).code === '42501');
   await tick(pool,cfg.discordWebhook,cfg.origin,h.verify);
   assert.equal((await user.application()).application.status,'JOINED');
   assert.equal(h.discord.messages.length,1);

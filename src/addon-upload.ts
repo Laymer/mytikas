@@ -43,7 +43,7 @@ export function installAddonUpload(
     admin,
     (req, res, next) => {
       if (!addonSubmissionsEnabled())
-        throw new HttpError(503, "Olympus release submissions are paused.");
+        throw new HttpError(503, "Addon release submissions are paused.");
       if (!req.is("application/zip"))
         throw new HttpError(415, "Send the ZIP as application/zip.");
       readZip(req, res, (error?: { type?: string }) => {

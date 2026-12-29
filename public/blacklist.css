@@ -18,7 +18,7 @@
   flex-wrap: wrap;
   gap: 14px 24px;
   padding: 14px 0 18px;
-  font: 15px/1.45 Arial, sans-serif;
+  font: 15px/1.45 var(--body-font);
 }
 
 .blacklist-bot {
@@ -29,7 +29,7 @@
 .blacklist-bot h2 {
   margin: 0 0 2px;
   color: var(--gold);
-  font: 600 14px/1.4 Arial, sans-serif;
+  font: 600 14px/1.4 var(--body-font);
   letter-spacing: 0;
 }
 
@@ -54,20 +54,20 @@
 .blacklist-page input:not([type="checkbox"]) {
   margin-top: 3px;
   padding: 7px 10px;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .blacklist-page button {
   margin: 0;
   padding: 8px 12px;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .report-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid #ba965c54;
-  background: #13191a;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .report-scroll:focus-visible,
@@ -82,7 +82,7 @@
   table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
-  font: 14px/1.45 Arial, sans-serif;
+  font: 14px/1.45 var(--body-font);
 }
 
 .report-scroll caption {
@@ -103,10 +103,10 @@
 
 .report-scroll thead th {
   padding-block: 8px;
-  background: #242722;
-  color: #ead2a5;
+  background: var(--surface-2);
+  color: var(--text);
   font-weight: 600;
-  border-bottom: 1px solid #ba965c54;
+  border-bottom: 1px solid var(--line);
 }
 
 .report-scroll thead th:nth-child(1) { width: 21%; }
@@ -115,7 +115,7 @@
 .report-scroll thead th:nth-child(4) { width: 20%; }
 
 .report-scroll tbody tr + tr {
-  border-top: 1px solid #ba965c40;
+  border-top: 1px solid var(--line);
 }
 
 .report-scroll th[scope="row"] {
@@ -144,7 +144,7 @@
 
 .report-scroll a,
 .report-scroll summary {
-  color: #e3c38d;
+  color: var(--accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }

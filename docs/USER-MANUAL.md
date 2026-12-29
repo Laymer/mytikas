@@ -1,7 +1,7 @@
 # Mytikas user manual
 
-Mytikas lets applicants apply to Olympus Mytikas and lets staff review applications
-and confirm guild membership. This guide uses the fictional demo accounts. The
+Applicants can apply to Mytikas here. Staff can review applications and
+confirm guild membership. This guide uses the fictional demo accounts. The
 normal application has the same workflow, with live armory checks.
 
 ## Open the application
@@ -167,6 +167,28 @@ For the automatic path, approve **Demo Submitted** as staff. Its fixture is alre
 `member`, so the worker can confirm joining on its next cycle. Refresh the queue
 or reload the applicant page to see the result.
 
+## Manage the guild transition
+
+Administrators can open **Guild transition** on the staff page. Both settings
+start enabled, with no automatic cutoff. Mytikas is always included.
+
+* **Show members on Our fighters** includes Olympus Mytikas in the public list and
+  member count. Clear it to show only Mytikas on the next directory load.
+* **Accept membership in Armory checks** lets approved applicants in Olympus
+  Mytikas join through verification and includes that guild in blacklist checks.
+  Clear it to require Mytikas for future Armory matches.
+
+For example, to switch the public directory first while people finish moving,
+clear only the first box. Review the summary and select **Save transition settings**.
+You can re-enable either setting at any time. **Discard changes** undoes unsaved
+edits. If a save fails, use **Reload settings** and review the current values
+before trying again. Another admin may have saved a change in the meantime.
+
+Neither setting revokes existing accounts, membership, roles or raid slots.
+Staff can still confirm membership manually. In the demo, **Demo Armory** belongs
+to Olympus Mytikas. Reload **Our fighters** after changing the first setting to
+see the effect without using live profiles.
+
 ## Demo accounts and fixtures
 
 All demo accounts use the generated password printed by `demo accounts`.
@@ -252,6 +274,6 @@ For a joined member, administrators can enter a review note and select **Remove 
 
 ## Download or publish an addon
 
-Public files are on the addon page, `/addon.html`. Visitors who are not signed in have no addon tab in the top bar, so share that link with them. Signed-in members open **Mytikas Addon** from the **My Tikas** menu. Eligible members also see private files and official Olympus releases there.
+Public files are on the addon page, `/addon.html`. Visitors who are not signed in have no addon tab in the top bar, so share that link with them. Signed-in members open **Mytikas Addon** from the **My Tikas** menu. Eligible members also see private files and official addon releases there.
 
-Administrators can use the **Publish** sidebar. Choose files or a folder, select who can download them, and click **Publish files**. Choose **Olympus release** to submit an installable ZIP for review. Enter the stable version shown in its addon manifest and describe the changes players will see. Use **Refresh status** to find the pull request, GitHub release and CurseForge file ID as they become available. Members can download the original ZIP after publication. Both upload modes offer **Skip checksum verification** for the selected upload.
+Administrators can use the **Publish** sidebar. Choose files or a folder, select who can download them, and click **Publish files**. Choose **Addon release** to submit an installable ZIP for review. Enter the stable version shown in its addon manifest and describe the changes players will see. Use **Refresh status** to find the pull request, GitHub release and CurseForge file ID as they become available. Members can download the original ZIP after publication. Both upload modes offer **Skip checksum verification** for the selected upload.

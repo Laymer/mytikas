@@ -27,3 +27,33 @@ New applications start at `PENDING_EMAIL`. Immutable registration submissions re
 Email jobs contain AES-256-GCM encrypted recipients, subjects and bodies, using an independent 32-byte `EMAIL_OUTBOX_KEY`. The worker claims leases, retries transient failures with bounded exponential backoff (eight attempts maximum), recovers expired leases, and discards expired/cancelled/delivered/terminal payloads. SMTP delivery is at least once: a crash after SMTP acceptance but before acknowledgement may duplicate an email. The link remains single-use. SMTP certificate validation and TLS are required; raw SMTP logging is disabled. Email and class refresh have independent worker loops. Test transports capture mail without external delivery; demo transport captures only in worker memory and never connects to SMTP.
 
 Roster saves use advisory transaction lock 3, also acquired before membership removal. Permission checks run inside the mutation transaction. A roster revision represents all slots; a conflicting save returns 409. Removal clears assignments and increments every affected revision atomically. Class jobs use fenced leases and recheck membership before applying a result. Only validated identity, US region and PvP ruleset profiles supply class metadata. Class refresh never writes membership or manual overrides.
+
+## Guild transition
+
+Only administrators can read or write `/api/admin/guild-transition`. GET returns
+`{showLegacy, allowLegacy, revision, updatedAt}`. POST takes both booleans and the
+previous string revision. It uses the usual session, origin and CSRF checks,
+rechecks the admin role inside the transaction and returns the saved settings.
+A stale revision returns 409. Unchanged settings keep the same revision.
+
+Migration 014 creates `guild_transition_events`. The runtime role can read and
+append revisions, each with the acting admin and timestamp. With no events,
+both flags are true, the revision is `"0"` and `updatedAt` is null. A database
+failure cannot activate the grace period.
+
+* `showLegacy` controls inclusion of Olympus Mytikas in `/api/fighters`. The
+  service reads the setting before using the Armory cache and checks again
+  before returning a combined page. Each guild has an independent validated
+  snapshot, a 15-minute refresh interval and a 30-second failure retry interval.
+  Rows with matching character IDs or profile URLs count once, preferring
+  Mytikas, before sorting and pagination. The response includes `showLegacy`,
+  `partial` for missing snapshots, and `stale` based on the oldest included
+  snapshot. No usable snapshot yields HTTP 503. If settings are unavailable
+  the directory serves only Mytikas.
+* `allowLegacy` controls membership checks for approved applications and
+  blacklist scans. A validated US PvP Olympus Mytikas profile yields an
+  internal `LEGACY_MATCH`. The transaction resolves it to `MATCH` or
+  `GUILD_MISMATCH` under shared advisory lock 5. Settings writes take that
+  lock exclusively, so a change made during a network fetch applies when
+  the check commits. Existing memberships, manual confirmations, class
+  lookups and permissions are independent of these settings.

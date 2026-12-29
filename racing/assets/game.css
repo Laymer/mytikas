@@ -2,8 +2,8 @@
   position: relative;
   overflow: hidden;
   background: #338b96;
-  border: 1px solid #968052;
-  border-radius: 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
 }
 #water canvas {
   display: block;

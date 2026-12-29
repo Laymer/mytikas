@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { transaction, type Pool } from "./db.js";
+import { currentGuild, legacyGuild, membershipDecision } from "./guild-transition.js";
 import { HttpError, normalize } from "./validation.js";
 export const ARMORY_BASE = "https://worldofwarcraft.blizzard.com";
 export function profileUrl(name: string) {
@@ -35,7 +36,7 @@ export function parseProfile(html: string): any {
   }
   throw new Error("MALFORMED_PROFILE");
 }
-export function membershipResult(character: any, name: string): string {
+export function membershipResult(character: any, name: string, legacyResult: "MATCH" | "LEGACY_MATCH" = "MATCH"): string {
   if (
     !character ||
     typeof character.name !== "string" ||
@@ -49,12 +50,10 @@ export function membershipResult(character: any, name: string): string {
   if (normalize(character.region) !== "us") return "REGION_MISMATCH";
   if (normalize(character.ruleset.slug) !== "pvp") return "RULESET_MISMATCH";
   if (character.guild !== null && (typeof character.guild?.name !== "string" || !character.guild.name.trim())) return "MALFORMED_PROFILE";
-  if (
-    typeof character.guild?.name !== "string" ||
-    normalize(character.guild.name) !== "olympus mytikas"
-  )
-    return "GUILD_MISMATCH";
-  return "MATCH";
+  if (character.guild === null) return "GUILD_MISMATCH";
+  const guild = normalize(character.guild.name);
+  if (guild === normalize(currentGuild.name)) return "MATCH";
+  return guild === normalize(legacyGuild.name) ? legacyResult : "GUILD_MISMATCH";
 }
 export async function limitedText(response: Response, limit: number) {
   if (Number(response.headers.get("content-length")) > limit) {
@@ -101,6 +100,7 @@ export async function verifyMembership(
     return membershipResult(
       parseProfile(await limitedText(response, 2_000_000)),
       name,
+      "LEGACY_MATCH",
     );
   } catch (e) {
     if (
@@ -151,6 +151,7 @@ export async function checkMembership(
     result = "UNAVAILABLE";
   }
   await transaction(pool, async (c) => {
+    result = await membershipDecision(c, result);
     const {
       rows: [updated],
     } = await c.query(

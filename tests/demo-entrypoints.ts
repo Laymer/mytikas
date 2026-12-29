@@ -141,6 +141,14 @@ try {
     assert.equal(page.page, 1);
     assert.deepEqual(page.fighters.map((fighter: { name: string }) => fighter.name),
       ["Demo Approved", "Demo Armory", "Demo Submitted"]);
+    assert.equal(page.partial, false);
+    assert.equal(page.showLegacy, true);
+    await h.pool.query(`INSERT INTO guild_transition_events(show_legacy, allow_legacy, actor_id)
+      SELECT false, true, id FROM users WHERE role='ADMIN'`);
+    const hidden = await (await fetch(origin + "/api/fighters")).json();
+    assert.equal(hidden.showLegacy, false);
+    assert.deepEqual(hidden.fighters.map((fighter: { name: string }) => fighter.name),
+      ["Demo Approved", "Demo Submitted"]);
   } finally {
     server.child.kill("SIGTERM");
     assert.equal((await server.finished).code, 0);

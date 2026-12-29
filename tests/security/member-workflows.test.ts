@@ -144,6 +144,7 @@ test('the public landing page, rules and service information are visible through
   const page: FightersPage = {
     fighters: [{name: 'Friendly Pilot', class: 'Mage', level: 50, armoryUrl: 'https://example.invalid/friendly-pilot'}],
     total: 1, page: 1, pageCount: 1, updatedAt: '2026-01-01T00:00:00.000Z', stale: false,
+    showLegacy: true, partial: false,
   };
   let directoryReads = 0;
   const app = createApp(h.pool, h.cfg, h.verify, async input => {

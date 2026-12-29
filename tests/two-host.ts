@@ -52,7 +52,7 @@ try {
     const path = req.url === "/" ? "index.html" : req.url?.slice(1) || "";
     if (!/^[a-z0-9./-]+$/i.test(path) || path.includes("..")) { res.writeHead(404).end(); return; }
     try {
-      const mime: Record<string, string> = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+      const mime: Record<string, string> = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".avif": "image/avif", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
       res.setHeader("Content-Type", mime[extname(path)] || "application/octet-stream");
       res.end(await readFile(join(directory, "landing-dist", path)));
     } catch { res.writeHead(404).end(); }

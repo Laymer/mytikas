@@ -1,3 +1,4 @@
+import { transitionBrowser } from "./guild-transition-browser.js";
 import { fightersBrowser } from "./fighters-browser.js";
 import {activateBrowser} from "./browser-activation.js";
 import { themesBrowser } from "./theme-browser.js";
@@ -76,6 +77,8 @@ try {
     .getByLabel("Why do you want to join?")
     .fill("I enjoy guild groups.");
   await expect(applicant.locator("#counter")).toHaveText("21 / 300 characters");
+  await applicant.keyboard.press("Tab");
+  await expect(applicant.getByRole("region", { name: "Guild rules version 1" })).toBeFocused();
   await applicant
     .getByRole("button", { name: "Create account & apply" })
     .click();
@@ -143,7 +146,8 @@ try {
   await expect(staff.getByLabel("Active design")).toHaveValue("marble");
   await staff.getByLabel("Active design").selectOption("classic");
   await staff.getByRole("button", { name: "Save design" }).click();
-  await expect.poll(bodyBackground).toBe("rgb(12, 16, 17)");
+  await expect.poll(bodyBackground).toBe("rgb(11, 14, 20)");
+  await transitionBrowser(staff, h.cfg.origin, () => checkpoint(staff));
   await checkpoint(applicant);
   await applicant.reload();
   await expect(applicant.locator(".tag")).toHaveText("REOPENED");
@@ -164,6 +168,7 @@ try {
   await expect(applicant.locator(".tag")).toHaveText("SUBMITTED");
   await applicant.unroute("**/api/application");
   await applicant.getByText("Submission history (2)", { exact: true }).click();
+  await expect(applicant.getByRole("region", { name: "Guild rules version 1" })).toHaveAttribute("tabindex", "0");
   await expect(
     applicant.getByText("Revision 1 · Browser Summit", { exact: true }),
   ).toBeVisible();
@@ -220,6 +225,7 @@ try {
   await expect(
     applicant.getByRole("heading", { name: "Applications", exact: true }),
   ).toBeVisible();
+  await expect(applicant.locator(".transition")).toHaveCount(0);
   const corrected = new Client(h.cfg.origin);
   await corrected.signup("Reopened Member");
   await applicant.getByRole("button", { name: "Refresh queue" }).click();
@@ -309,6 +315,7 @@ try {
   await mobile.goto(`${h.cfg.origin}/admin.html#${application.id}`);
   await expect(mobile.getByRole("link", { name: "Go to your account" })).toBeVisible();
   await expect(mobile.locator("#detail")).toHaveCount(0);
+  await expect(mobile.locator(".transition")).toHaveCount(0);
   await checkpoint(mobile);
   await mobile.getByRole("link", { name: "Go to your account" }).click();
   await expect(mobile.locator(".tag")).toHaveText("SUBMITTED");

@@ -15,8 +15,8 @@ a:focus-visible, summary:focus-visible, button:focus-visible,
 header { position: sticky; top: 0; z-index: 20; min-height: 0; padding: 10px 4%; background: var(--head-bg); color: var(--head-text); border-bottom: 1px solid var(--line); }
 /* The agenda pins its own save bar, so the page header must scroll away there. */
 body:has(.agenda-card:not([hidden])) header { position: relative; }
-.brand { min-height: 44px; font: 700 13px var(--body-font); }
-.brand img { content: var(--crest); width: 42px; height: 42px; }
+.brand { min-height: 44px; font: 600 1rem var(--head-font); letter-spacing: .14em; }
+.brand img { content: var(--crest); width: 36px; height: 42px; }
 .brand span, header a:hover { color: var(--head-accent); }
 nav { gap: 4px; font: 600 14px/1 var(--body-font); letter-spacing: .02em; text-transform: none; }
 nav a { padding: 0 13px; border-radius: var(--radius); }
@@ -35,11 +35,7 @@ nav a[aria-current="page"] { background: var(--head-hover); box-shadow: inset 0 
 .account-signout { margin-top: 6px; padding-top: 6px; border-color: var(--line); }
 
 .eyebrow { color: var(--accent); font: 700 12px/1.6 var(--body-font); }
-.hero { background: var(--hero-shade), var(--hero) center bottom / cover; color: var(--hero-text); min-height: 600px; height: calc(100svh - 70px); }
-.hero .eyebrow, .hero .sub { color: var(--hero-accent); }
-.hero .intro { color: var(--hero-text); }
-.hero-foot { color: var(--hero-text); border-color: var(--line); background: var(--hero-foot); font-family: var(--body-font); }
-.hero .button { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+/* The landing page owns its responsive painting. The themed landscape is restricted to the portal intro. */
 .button { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius); min-height: 48px; font: 700 13px var(--body-font); background: var(--surface); border-color: var(--line-strong); }
 .section { border-color: var(--line); }
 .split p, .narrow, article, .archive > p, .muted, footer { color: var(--muted); }
@@ -53,7 +49,7 @@ footer { border-top: 1px solid var(--line); font-family: var(--body-font); font-
 
 .portal { padding-top: 28px; }
 .portal-intro { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg);
-  padding: 30px clamp(20px, 4vw, 44px); margin-bottom: 28px; color: var(--hero-text); background: var(--intro-shade), var(--hero) center 62% / cover; }
+  padding: 30px clamp(20px, 4vw, 44px); margin-bottom: 28px; color: var(--hero-text); background: var(--intro-shade), var(--intro-art) center 62% / cover; }
 .portal-intro h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); margin: 0; }
 .portal-intro > p { margin-block: 8px 0; }
 .portal-intro > p:last-child { color: var(--hero-text); }
@@ -63,7 +59,7 @@ footer { border-top: 1px solid var(--line); font-family: var(--body-font); font-
 .card h2 { font-size: 1.9rem; }
 .card h3 { color: var(--accent); }
 .portal label { font-family: var(--body-font); font-weight: 600; }
-.portal input:not([type="checkbox"]), .portal textarea, .portal select { min-height: 46px; background: var(--input-bg); border-color: var(--line-strong); border-radius: var(--radius); font-family: var(--body-font); }
+.portal input:not([type="checkbox"], [type="radio"]), .portal textarea, .portal select { min-height: 46px; background: var(--input-bg); border-color: var(--line-strong); border-radius: var(--radius); font-family: var(--body-font); }
 button, .portal .button { min-height: 44px; border-radius: var(--radius); border-color: var(--line-strong); background: var(--surface-2); color: var(--text); font: 700 13px/1.4 var(--body-font); letter-spacing: .02em; text-transform: none; transition: background-color .15s, border-color .15s; }
 button:hover, .portal .button:hover { background: var(--hover); border-color: var(--accent); }
 .secondary { background: transparent; }
@@ -71,7 +67,7 @@ button.primary, .portal button[type="submit"] { background: var(--accent); borde
 button.primary:hover, .portal button[type="submit"]:hover { background: var(--accent-hover); }
 .rules { background: var(--input-bg); font-family: var(--body-font); border-radius: var(--radius); }
 .counter, .meta, .empty { color: var(--muted); font-family: var(--body-font); }
-.tag { color: var(--accent); border-color: var(--line-strong); border-radius: 99px; background: var(--accent-soft); font-family: var(--body-font); font-weight: 700; }
+.tag { color: var(--accent); border-color: var(--line-strong); border-radius: var(--radius); background: var(--accent-soft); font-family: var(--body-font); font-weight: 700; }
 #message { background: var(--danger-bg); border-color: var(--danger); border-radius: var(--radius); font-family: var(--body-font); }
 #message.success { background: var(--ok-bg); border-color: var(--ok); }
 .app-row, .user-row { border-color: var(--line); }
@@ -142,9 +138,10 @@ dialog { background: var(--surface); color: var(--text); border-color: var(--lin
   .account-menu { position: static; }
   .account-links { left: 12px; right: 12px; min-width: 0; }
   .portal { padding: 16px 14px 48px; }
-  .portal-intro { padding: 20px 18px; }
-  .hero { height: auto; min-height: 640px; }
-  .hero-copy { padding: 56px 24px 110px; }
+  .account-links { max-height: 60svh; }
+  .portal-intro { padding: 20px 18px; background: var(--surface); color: var(--text); }
+  .portal-intro > p:last-child { color: var(--muted); }
+
 }
 @media (max-height: 560px) { header { position: relative; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

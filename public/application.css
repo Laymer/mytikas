@@ -1,41 +1,90 @@
+/* First Light, classic. Site designs can remap these roles in /theme.css. */
+:root {
+  --bg: var(--fl-obsidian, #0b0e14);
+  --text: var(--fl-ivory, #f0e7d5);
+  --gold: var(--fl-gold, #c9a45c);
+  --muted: var(--fl-silver, #a6afba);
+  --accent: var(--gold);
+  --accent-hover: var(--fl-amber, #e9b872);
+  --accent-ink: #14100b;
+  --accent-soft: #2a2520;
+  --focus: var(--fl-amber, #e9b872);
+  --surface: #111a28;
+  --surface-2: var(--fl-midnight, #152338);
+  --hover: var(--fl-mountain, #223650);
+  --input-bg: #0c131d;
+  --line: #344356;
+  --line-strong: #718198;
+  --danger: #ffc1af;
+  --danger-bg: #3a2024;
+  --ok: #b6e4c8;
+  --ok-bg: #162e2c;
+  --head-font: Georgia, "Palatino Linotype", serif;
+  --body-font: system-ui, sans-serif;
+  --radius: 3px;
+  --radius-lg: 5px;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.55 var(--body-font);
+  accent-color: var(--accent);
+}
 .portal {
-  max-width: 1280px;
+  max-width: 1336px;
   margin: auto;
-  padding: 60px 6% 90px;
+  padding: clamp(24px, 3vw, 40px) 5% 72px;
   min-height: 80vh;
+  overflow-wrap: anywhere;
 }
+.portal :is(h1, h2, h3, legend) {
+  font-family: var(--head-font);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+}
+.portal h1 { font-size: clamp(2rem, 4vw, 3.5rem); margin: 0; }
+.portal h2 { font-size: 1.8rem; margin: 0 0 16px; }
+.portal :is(a, summary) { color: var(--accent); }
+.portal summary { cursor: pointer; }
+.portal a:not(.button, .app-row, .roster-cell) {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.portal :is(a, summary):hover { color: var(--accent-hover); }
+.portal p:last-child { margin-bottom: 0; }
 .portal-intro {
-  border-bottom: 1px solid #ba965c40;
-  padding-bottom: 32px;
-  margin-bottom: 36px;
+  background: linear-gradient(90deg, var(--surface) 44%, #111a28d9 61%, transparent 85%),
+    var(--surface) url(/themes/ridge.svg) right center / auto 100% no-repeat;
+  border-block: 1px solid var(--line);
+  padding: 24px 28px;
+  margin-bottom: 24px;
 }
-.portal-intro h1 {
-  font-size: clamp(42px, 6vw, 76px);
-}
-.portal-intro > p:last-child {
-  max-width: 760px;
-  color: #afb5b3;
-}
+.portal-intro > p { margin: .55rem 0 0; max-width: min(60%, 44rem); }
+.portal-intro > p:last-child { color: #c1ccda; }
 .portal .eyebrow {
-  margin-bottom: 16px;
+  font: 600 .75rem/1.4 var(--body-font);
+  color: var(--accent);
+  letter-spacing: .18em;
+  margin: 0 0 .6rem;
 }
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 28px;
+  gap: 24px;
   align-items: start;
 }
 .card {
-  background: #13191a;
-  border: 1px solid #ba965c40;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   padding: 28px;
   margin-bottom: 24px;
   min-width: 0;
 }
 .card h2 {
-  font-size: 34px;
-  letter-spacing: -1px;
-  margin: 0 0 20px;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  margin-bottom: 12px;
 }
 .card h3 {
   font-size: 22px;
@@ -45,25 +94,24 @@
 }
 .portal label {
   display: block;
-  font:
-    14px/1.5 Arial,
-    sans-serif;
+  font: 600 .9rem/1.45 var(--body-font);
   margin: 18px 0 7px;
 }
-.portal input:not([type="checkbox"]),
+.portal input:not([type="checkbox"], [type="radio"]),
 .portal textarea,
 .portal select {
   display: block;
   width: 100%;
-  background: #0b1011;
-  border: 1px solid #65706a;
-  border-radius: 2px;
+  background: var(--input-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   padding: 12px;
   color: var(--text);
-  font:
-    16px/1.5 Arial,
-    sans-serif;
+  font: 1rem/1.4 var(--body-font);
+  min-width: 0;
+  max-width: 100%;
 }
+.portal ::placeholder { color: var(--muted); opacity: 1; }
 .portal textarea {
   resize: vertical;
   min-height: 110px;
@@ -71,8 +119,9 @@
 .portal input:focus-visible,
 .portal textarea:focus-visible,
 .portal select:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--gold);
+button:focus-visible,
+.portal :is(summary, a, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .portal .check {
@@ -80,9 +129,10 @@ button:focus-visible {
   gap: 12px;
   align-items: start;
 }
-.check input {
-  width: 20px;
-  height: 20px;
+.check input, .portal input[type="radio"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
   flex-shrink: 0;
   accent-color: var(--gold);
 }
@@ -90,36 +140,41 @@ button,
 .portal .button {
   cursor: pointer;
   color: var(--text);
-  border: 1px solid #ba965c99;
-  background: #29271e;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  max-width: 100%;
   padding: 12px 18px;
-  font:
-    12px/1.5 Arial,
-    sans-serif;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font: 600 .875rem/1.4 var(--body-font);
+  letter-spacing: .01em;
+  text-transform: none;
   min-height: 44px;
   margin: 12px 8px 0 0;
 }
-button:hover {
-  background: #40392b;
+button:hover, .portal .button:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+  color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button, .portal .button { transition: background-color .15s, border-color .15s; }
 }
 button:disabled {
   opacity: 0.5;
-  cursor: wait;
+  cursor: not-allowed;
 }
 .secondary {
   background: transparent;
 }
 /* The one action a section is built around, such as saving the raid agenda. */
-button.primary {
-  background: var(--gold);
-  border-color: #e2c48f;
-  color: #16130d;
+button.primary, .portal button[type="submit"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
   font-weight: bold;
 }
-button.primary:hover {
-  background: #d4b178;
+button.primary:hover, .portal button[type="submit"]:hover {
+  background: var(--accent-hover);
 }
 .toolbar {
   display: flex;
@@ -146,32 +201,30 @@ button.primary:hover {
   overflow-wrap: anywhere;
 }
 .rules {
-  font:
-    15px/1.7 Arial,
-    sans-serif;
+  font: .9375rem/1.6 var(--body-font);
   padding: 16px;
-  background: #0b1011;
+  background: var(--input-bg);
   border-left: 2px solid var(--gold);
   max-height: 320px;
   overflow: auto;
 }
 .counter {
   text-align: right;
-  font: 13px Arial;
-  color: #afb5b3;
+  font: .85rem var(--body-font);
+  color: var(--muted);
   margin: 8px 0;
 }
 .tag {
   display: inline-block;
-  color: #efcf94;
-  border: 1px solid #ba965c60;
+  color: var(--accent-hover);
+  border: 1px solid var(--gold);
   padding: 3px 10px;
-  font: 12px/1.7 Arial;
+  font: 600 .75rem/1.6 var(--body-font);
   letter-spacing: 1px;
 }
 .meta {
-  font: 13px/1.7 Arial;
-  color: #afb5b3;
+  font: .875rem/1.55 var(--body-font);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .portal details {
@@ -185,18 +238,18 @@ button.primary:hover {
 }
 #message {
   padding: 16px;
-  border: 1px solid #d59879;
-  background: #36251f;
-  font: 16px/1.6 Arial;
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+  font: 1rem/1.6 var(--body-font);
 }
 #message.success {
-  border-color: #9fae87;
-  background: #20291f;
+  border-color: var(--ok);
+  background: var(--ok-bg);
 }
 .app-row {
   display: block;
   padding: 16px 0;
-  border-bottom: 1px solid #ba965c30;
+  border-bottom: 1px solid var(--line);
 }
 .app-row span {
   margin-right: 12px;
@@ -214,7 +267,7 @@ button.primary:hover {
   margin: 12px 0;
 }
 .user-row {
-  border-top: 1px solid #ba965c30;
+  border-top: 1px solid var(--line);
   padding: 15px 0;
 }
 .user-row form {
@@ -241,7 +294,7 @@ button.primary:hover {
   text-decoration: underline;
 }
 .empty {
-  color: #afb5b3;
+  color: var(--muted);
   font-style: italic;
 }
 [hidden] {
@@ -249,17 +302,20 @@ button.primary:hover {
 }
 @media (max-width: 800px) {
   .columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .portal {
-    padding: 36px 6%;
+    padding: 16px 14px 48px;
   }
   .card {
     padding: 20px;
   }
-  .portal-intro h1 {
-    letter-spacing: -1px;
+  .portal-intro {
+    padding: 20px;
+    background-size: 100%, auto 100%;
+    background-image: linear-gradient(#111a28de, #111a28d9), url(/themes/ridge.svg);
   }
+  .portal-intro > p { max-width: 100%; }
   .toolbar {
     align-items: flex-start;
   }
@@ -278,11 +334,11 @@ button.primary:hover {
 
 .roster-scroll {overflow-x:auto;max-width:100%;padding:4px;}
 .roster-grid {display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:8px;min-width:720px;}
-.roster-cell {display:flex;flex-direction:column;gap:6px;min-height:110px;padding:12px;border:1px solid #665333;background:#171b23;border-radius:4px;text-align:left;}
+.roster-cell {display:flex;flex-direction:column;gap:6px;min-height:110px;margin:0;padding:12px;border:1px solid var(--line);overflow-wrap:anywhere;background:var(--surface-2);border-radius:4px;text-align:left;}
 .role-dot {font-size:.8rem;font-weight:bold;}
 .role-tank {color:#65acff;}.role-healer {color:#77e899;}.role-dps {color:#ff8383;}
-.class-Warrior{color:#C79C6E}.class-Paladin{color:#F58CBA}.class-Hunter{color:#ABD473}.class-Rogue{color:#FFF569}.class-Priest{color:#FFFFFF}.class-Shaman{color:#429aff}.class-Mage{color:#69CCF0}.class-Warlock{color:#9482C9}.class-Druid{color:#FF7D0A}.class-unknown{color:#d1d1d1}
-dialog {background:#171b23;color:#eee;border:1px solid #b99b59;border-radius:8px;max-width:90vw;padding:24px;}dialog::backdrop{background:#000a;}
+.class-Warrior{color:#C79C6E}.class-Paladin{color:#F58CBA}.class-Hunter{color:#ABD473}.class-Rogue{color:#FFF569}.class-Priest{color:#FFFFFF}.class-Shaman{color:#59aaff}.class-Mage{color:#69CCF0}.class-Warlock{color:#b6a1e9}.class-Druid{color:#FF7D0A}.class-unknown{color:#d1d1d1}
+dialog {background:var(--surface-2);color:var(--text);border:1px solid var(--gold);border-radius:8px;max-width:90vw;padding:24px;}dialog::backdrop{background:#000a;}
 
 .checksum { overflow-wrap: anywhere; }
 header nav { flex-wrap: wrap; }
@@ -293,18 +349,33 @@ header nav { flex-wrap: wrap; }
 .account-toggle::before { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 .account-toggle[aria-expanded="true"]::before { transform: translateY(2px) rotate(-135deg); }
 .account-menu .account-toggle:hover, .account-menu.is-open > a { background: none; color: var(--gold); }
-.account-links { display: none; position: absolute; top: 100%; right: 0; z-index: 40; min-width: 250px; margin: 0; padding: 8px 0; list-style: none; background: #0b1011; border: 1px solid #ba965c66; box-shadow: 0 18px 40px #000c; }
+.account-links { display: none; position: absolute; top: 100%; right: 0; z-index: 40; min-width: 250px; max-height: min(70svh, 28rem); overflow-y: auto; margin: 0; padding: 8px 0; list-style: none; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 18px 40px #000c; }
 .account-menu.is-open .account-links { display: block; }
 .account-links a, .account-links button { display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0 22px; border: 0; background: none; color: var(--text); font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; white-space: nowrap; }
 .account-links a:hover, .account-links button:hover { background: #ffffff0f; color: var(--gold); }
 .account-links a:focus-visible { outline-offset: -4px; }
 .account-links button:focus-visible { outline-offset: -4px; }
 .account-signout { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff20; }
-/* Phones: the bar wraps, so the list spans the header instead of hanging from the tab. */
-@media (max-width: 700px) {
-  header { position: relative; }
-  .account-menu { position: static; }
-  .account-links { left: 6%; right: 6%; min-width: 0; }
+/* The public tabs share a row on small screens. The account menu spans the header. */
+@media (max-width: 800px) {
+  header { position: relative; padding: 8px 12px; row-gap: 4px; }
+  header nav:where(:has(> :nth-child(2))) {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 4px;
+    font-size: .875rem;
+  }
+  header nav > a, header nav .account-menu > a {
+    min-width: 0;
+    justify-content: center;
+    padding-inline: 2px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .account-menu { position: static; min-width: 0; }
+  .account-links { left: 12px; right: 12px; min-width: 0; max-height: 60svh; }
+  .account-links a, .account-links button { white-space: normal; overflow-wrap: anywhere; }
 }
 
 .fighter-grid {
@@ -317,7 +388,49 @@ header nav { flex-wrap: wrap; }
 .fighter-grid .roster-cell {
   height: 100%;
   justify-content: center;
+  border-top: 2px solid var(--line-strong);
+  gap: 2px;
+  padding: 16px;
   overflow-wrap: anywhere;
 }
 .fighter-grid .roster-cell:is(:hover, :focus-visible) { border-color: var(--gold); }
-.fighter-pages { margin-top: 24px; }
+.fighter-grid strong { font: 600 1rem/1.35 var(--body-font); margin-bottom: .3rem; }
+.fighter-grid .roster-cell:hover { background: var(--hover); }
+.fighter-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 24px; }
+.fighter-pages a { display: inline-flex; min-height: 44px; align-items: center; }
+.roster-notice {
+  border-inline-start: 2px solid var(--accent);
+  padding: .5rem 1rem;
+  background: var(--surface);
+}
+
+.portal .transition { border-block: 1px solid var(--line); }
+.transition summary {
+  padding-inline: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+.transition-state {
+  float: none;
+  display: inline-block;
+  margin-inline-start: .5rem;
+  color: var(--accent);
+  font: 600 .85rem/1.5 var(--body-font);
+}
+.transition form { background: var(--surface); padding: clamp(16px, 3vw, 28px); }
+.transition fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.transition legend { font-size: 1.5rem; padding: 0; }
+.transition p { max-width: 76ch; }
+.transition-options { display: grid; column-gap: 24px; }
+.transition-options .check { margin: 0; padding-block: 10px; align-items: center; cursor: pointer; }
+.transition-options .meta { margin: 0 0 8px 36px; }
+.transition [role="alert"] { color: var(--danger); }
+.transition [role="status"] { color: var(--accent); }
+@media (min-width: 801px) {
+  .transition-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .transition-options .check { grid-row: 1; }
+}
+@media (forced-colors: active) {
+  .portal :focus-visible { outline: 3px solid Highlight; }
+  .portal [aria-pressed="true"] { border: 2px solid Highlight; }
+}

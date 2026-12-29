@@ -12,6 +12,7 @@ import {
   recoveryAddress,
   cancelTokens,
 } from "./email.js";
+import { guildSettings, saveGuildSettings, showLegacyFighters } from "./guild-transition.js";
 import { installTheme } from "./theme.js";
 import { installRaidAvailability } from "./raid-availability.js";
 import { installRosters, rosterAccess } from "./rosters.js";
@@ -145,7 +146,14 @@ export function createApp(
   );
   app.get("/api/live", (_req, res) => res.json({ live: true }));
   app.get("/api/fighters", async (req, res) => {
-    res.json(await fighters(req.query.page));
+    const showLegacy = await showLegacyFighters(pool);
+    const page = await fighters(req.query.page, showLegacy);
+    // A slow Armory refresh can race a visibility change. Filter before sending.
+    if (showLegacy && !(await showLegacyFighters(pool))) {
+      res.json(await fighters(req.query.page, false));
+      return;
+    }
+    res.json(page);
   });
   const ready = async (_req: Request, res: Response) => {
     try {
@@ -571,6 +579,16 @@ export function createApp(
   installAddonUpload(app, pool, admin);
   installAddonFiles(app, pool, admin);
   installTheme(app, pool, admin);
+  app.get("/api/admin/guild-transition", admin, async (_req, res) => {
+    res.json(await guildSettings(pool));
+  });
+  app.post("/api/admin/guild-transition", admin, async (req, res) => {
+    const saved = await transaction(pool, async c => {
+      await assertRole(c, req.user!.id, true);
+      return saveGuildSettings(c, req.user!.id, req.body);
+    });
+    res.json(saved);
+  });
   app.get("/api/admin/applications", async (req, res) => {
     const status =
       typeof req.query.status === "string" ? req.query.status : "PENDING";

@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke="#ba965c" stroke-width="2"><path d="M25 85A43 43 0 1 1 75 85"/><path d="M15 73 38 43 47 55 59 20 88 73Z"/><path d="m45 73 14-53 8 53M31 82h46"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112" fill="#e5c28a">
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1">
+      <stop stop-color="#ffe4ae"/><stop offset=".45" stop-color="#e6b86e"/><stop offset="1" stop-color="#a17740"/>
+    </linearGradient>
+  </defs>
+  <path d="M3 17 48 3l45 14v32c0 26-21 45-45 60C24 94 3 75 3 49Z" fill="#101c29" stroke="#996936"/>
+  <g fill="url(#dawn)">
+    <path d="M3 17 48 3l45 14v32c0 26-21 45-45 60C24 94 3 75 3 49Zm4 3v29c0 23 19 42 41 55 22-13 41-32 41-55V20L48 7Z" fill-rule="evenodd"/>
+    <path d="M14 62 32 25l16 21 16-21 18 37-17-13 6 22-11-8-3-15-9 13-9-13-3 15-11 8 6-22Z"/>
+    <path d="m48 66 8 9-8 17-8-17z"/>
+  </g>
+  <path d="m48 13 1.7 8.3L57 24l-7.3 2.7L48 37l-1.7-10.3L39 24l7.3-2.7Z" fill="#ffdfa1"/>
+  <path d="m32 25 3 15L14 62Zm32 0 4 16 14 21ZM48 66v26l-8-17Z" fill="#fff1d2"/>
+  <path d="m32 72 8 15-12-12Zm6-7 4 7-7-4Zm26 7-8 15 12-12Zm-6-7-4 7 7-4Z" fill="#c69659"/>
+  <path fill="none" stroke="#b48b52" stroke-width=".8" d="M11 53V23l29-10m16 0 29 10v30M20 70q11 17 28 28 17-11 28-28"/>
+</svg>

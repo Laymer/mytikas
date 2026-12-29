@@ -101,6 +101,13 @@ export function action(label, handler) {
   });
   return b;
 }
+function scrollableRules(content, version) {
+  const region = node("div", content, "rules");
+  region.tabIndex = 0;
+  region.setAttribute("role", "region");
+  region.setAttribute("aria-label", `Guild rules version ${version}`);
+  return region;
+}
 export function rulesView(rules) {
   const box = node("div");
   box.append(
@@ -109,7 +116,7 @@ export function rulesView(rules) {
       `Rules version ${rules.id}${rules.prototype ? " · PROTOTYPE DRAFT" : ""}`,
       "meta",
     ),
-    node("div", rules.content, "rules"),
+    scrollableRules(rules.content, rules.id),
   );
   return box;
 }
@@ -149,7 +156,7 @@ const descriptions = {
     "Your application was declined. Staff can reopen it if corrections are needed.",
   REOPENED:
     "Staff have reopened your application. You can revise it and accept the current rules to resubmit. If you already joined the guild, an administrator can confirm your membership.",
-  JOINED: "Welcome to Olympus Mytikas. Your membership is confirmed.",
+  JOINED: "Welcome to Mytikas. Your membership is confirmed.",
 };
 export function pauseNotice({membershipDecisionsPaused, addonDownloadsPaused}) {
   const sentences = [];
@@ -211,7 +218,7 @@ export function applicationView(data, membershipDecisionsPaused) {
         `Accepted ${date(s.accepted_at)} · rules version ${s.rules_id}`,
         "meta",
       ),
-      node("div", s.rules_content, "rules"),
+      scrollableRules(s.rules_content, s.rules_id),
     );
     history.append(card);
   }

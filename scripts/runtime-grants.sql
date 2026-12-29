@@ -39,3 +39,6 @@ GRANT SELECT, INSERT, DELETE ON raid_availability, raid_usual_hours TO :"runtime
 -- Site design history is append-only.
 GRANT SELECT, INSERT ON site_theme_events TO :"runtime_role";
 GRANT USAGE ON SEQUENCE site_theme_events_id_seq TO :"runtime_role";
+-- The transition settings and the admin responsible for each revision are immutable.
+GRANT SELECT, INSERT ON guild_transition_events TO :"runtime_role";
+GRANT USAGE ON SEQUENCE guild_transition_events_id_seq TO :"runtime_role";

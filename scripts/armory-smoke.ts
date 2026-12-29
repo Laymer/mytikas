@@ -29,7 +29,7 @@ try {
           region: c.region,
           ruleset: c.ruleset?.slug,
           guild: c.guild?.name,
-          result: membershipResult(c, name),
+          result: membershipResult(c, name, "LEGACY_MATCH"),
         },
         null,
         2,
