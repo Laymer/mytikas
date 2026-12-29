@@ -5,9 +5,8 @@
   --line: #4c342a; --line-strong: #9a7458; --text: #f6e9d5; --muted: #cdb9a0;
   --accent: #f0b347; --accent-hover: #ffc965; --accent-ink: #220f06; --accent-soft: #42290f; --focus: #8fd4ff;
   --head-bg: #3b100e; --head-text: #fbeed8; --head-accent: #f0b347; --head-hover: #5a1c16;
-  --hero: url(/themes/warcamp/hero.svg); --crest: url(/themes/warcamp/crest.svg);
-  --hero-text: #fff1da; --hero-accent: #ffd183; --hero-foot: #180a0acc;
-  --hero-shade: linear-gradient(90deg, #1a0a0ae8 0 30%, #1a0a0a00 72%);
+  --intro-art: url(/themes/warcamp/hero.svg); --crest: url(/themes/warcamp/crest.svg);
+  --hero-text: #fff1da; --hero-accent: #ffd183;
   --intro-shade: linear-gradient(90deg, #1c0b0bf0 0 50%, #1c0b0b66);
   --danger: #ff9d7c; --danger-bg: #461b14; --ok: #c3e08a; --ok-bg: #28300f;
   --on: #55752a; --on-ink: #ffffff; --heat-0: #120c0a; --heat-1: #3d2a12; --heat-2: #5c3d12; --heat-3: #85560f; --heat-4: #f0b347; --heat-ink: #ffffff;
@@ -28,15 +27,16 @@ button.primary, .portal button[type="submit"] { box-shadow: 0 3px 0 #8a5a12; }
 
 /* Phones: navigation moves into thumb reach as a bottom bar. The tabs share its width, and the My Tikas menu opens upward. */
 @media (max-width: 800px) {
-  html { scroll-padding-bottom: 100px; }
-  body { padding-bottom: 84px; }
+  html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   header { padding-bottom: 8px; }
-  header nav { position: fixed; inset: auto 0 0; z-index: 30; width: auto; flex-wrap: nowrap;
+  header nav { display: flex; position: fixed; inset: auto 0 0; z-index: 30; width: auto; flex-wrap: nowrap;
     gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); font-size: 13px; letter-spacing: 0;
     background: var(--head-bg); border-top: 3px solid var(--accent); }
   header nav > a, header nav .account-menu { flex: 1 1 auto; min-width: 0; }
   header nav a { min-height: 56px; padding: 0 8px; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; background: var(--head-hover); }
   .account-menu { gap: 2px; }
+  header nav a { overflow-wrap: anywhere; min-width: 0; }
   .account-menu > a { flex: 1 1 auto; }
   .account-menu .account-toggle { min-height: 56px; background: var(--head-hover); }
   .account-links { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; }
@@ -46,4 +46,7 @@ button.primary, .portal button[type="submit"] { box-shadow: 0 3px 0 #8a5a12; }
   /* While racing, the touch controls own the bottom of the screen. */
   body:has(#water:not([hidden])) { padding-bottom: 0; }
   body:has(#water:not([hidden])) header nav { position: static; padding: 0 0 6px; border: 0; }
+}
+@media (max-width: 365px) {
+  .landing header nav > a { flex-basis: 0; }
 }

@@ -15,7 +15,7 @@
         ? 'Applications are available. Sign in or apply above.'
         : 'Applications are temporarily unavailable. Please try again later; the chronicle remains available.';
     } catch {
-      status.textContent = 'Application availability is unknown. The laptop may be offline or the connection interrupted. Try again later.';
+      status.textContent = 'Application availability is unknown. The guild server may be offline or the connection interrupted. Try again later.';
     } finally {
       clearTimeout(timer);
       retry.disabled = false;

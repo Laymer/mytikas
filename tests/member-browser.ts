@@ -243,7 +243,7 @@ async function publishAddon(adminPage: Page, h: Awaited<ReturnType<typeof harnes
 async function submitRelease(page: Page, h: Awaited<ReturnType<typeof harness>>, checkpoint: () => Promise<void>) {
   const version = "1.0.1", archive = packageZip(version);
   const file = {name: "Guild officer’s build (final).zip", mimeType: "application/zip", buffer: archive};
-  const form = page.getByRole("form", {name: "Submit an Olympus release"});
+  const form = page.getByRole("form", {name: "Submit an addon release"});
   const fileField = form.getByLabel("Addon ZIP");
   const notesField = form.getByLabel("Release notes"), publish = form.getByRole("button", {name: "Submit for review"});
   const alert = page.locator("#message");
@@ -347,7 +347,7 @@ async function submitRelease(page: Page, h: Awaited<ReturnType<typeof harness>>,
   process.env.ADDON_SUBMISSIONS_ENABLED = "0";
   await page.goto(h.cfg.origin + "/account.html");
   await page.goto(h.cfg.origin + "/addon.html" + destination);
-  await expect(page.getByText("Olympus release submissions are paused.")).toBeVisible();
+  await expect(page.getByText("Addon release submissions are paused.")).toBeVisible();
   await expect(page.getByRole("link", {name:"GitHub release v1.0.1"})).toBeVisible();
   await expect(form).toHaveCount(0);
   process.env.ADDON_SUBMISSIONS_ENABLED = "1";
@@ -392,7 +392,7 @@ async function registeredAccountDownload(page: Page, h: Awaited<ReturnType<typeo
     await expect(member.getByRole("link", {name: "guild-setup.lua", exact:true})).toBeVisible();
     await expect(member.getByRole("link", {name: "officer-list.txt", exact:true})).toHaveCount(0);
     await expect(member.getByRole("complementary", {name: "Admin publishing"})).toHaveCount(0);
-    await expect(member.getByRole("form", {name: "Submit an Olympus release"})).toHaveCount(0);
+    await expect(member.getByRole("form", {name: "Submit an addon release"})).toHaveCount(0);
     await checkpoint();
     await member.getByRole("link", {name: "Member Home", exact:true}).click();
     await member.locator("#login-email").fill(email);
@@ -413,7 +413,7 @@ async function registeredAccountDownload(page: Page, h: Awaited<ReturnType<typeo
     ]);
     expect(download.suggestedFilename()).toBe("OlympusMytikas-1.0.1.zip");
     expect(await readFile((await download.path())!)).toEqual(archive);
-    await expect(member.getByRole("form", {name: "Submit an Olympus release"})).toHaveCount(0);
+    await expect(member.getByRole("form", {name: "Submit an addon release"})).toHaveCount(0);
     await checkpoint(false);
   } finally { await context.close(); }
 }
@@ -434,7 +434,7 @@ async function pausedMembership(page: Page, h: Awaited<ReturnType<typeof harness
   const staffCookies = await context.cookies();
   const previous = process.env.MEMBERSHIP_DECISIONS_PAUSED;
   const previousAddon = process.env.ADDON_DOWNLOADS_PAUSED;
-  const notice = page.locator("#workspace [role=status]");
+  const notice = page.locator("#workspace > [role=status]");
   try {
     process.env.MEMBERSHIP_DECISIONS_PAUSED = "1";
     delete process.env.ADDON_DOWNLOADS_PAUSED;
@@ -448,7 +448,7 @@ async function pausedMembership(page: Page, h: Awaited<ReturnType<typeof harness
     await page.getByRole("link", {name: "Mytikas Addon", exact: true}).click();
     await expect(page.getByRole("form", {name: "Publish addon files"})).toBeVisible();
     await page.getByLabel("Upload type").selectOption("release");
-    await expect(page.getByRole("form", {name: "Submit an Olympus release"})).toBeVisible();
+    await expect(page.getByRole("form", {name: "Submit an addon release"})).toBeVisible();
     await expect(page.getByText("Addon downloads are temporarily paused.")).toBeVisible();
     await expect(page.getByRole("link", {name: /^Download OlympusMytikas/})).toHaveCount(0);
     const publicFile = page.getByRole("listitem").filter({hasText:"guild-setup.lua"});
@@ -501,7 +501,7 @@ async function pausedMembership(page: Page, h: Awaited<ReturnType<typeof harness
         await openMyTikas(page);
         await page.getByRole("link", {name: "Mytikas Addon", exact: true}).click();
         await expect(page.getByRole("link", {name: "Download OlympusMytikas-1.0.1.zip"})).toBeVisible();
-        await expect(page.getByRole("form", {name: "Submit an Olympus release"})).toHaveCount(0);
+        await expect(page.getByRole("form", {name: "Submit an addon release"})).toHaveCount(0);
 
         process.env.MEMBERSHIP_DECISIONS_PAUSED = "0";
         process.env.ADDON_DOWNLOADS_PAUSED = "1";
@@ -553,7 +553,7 @@ async function applicantRevocation(adminPage: Page, h: Awaited<ReturnType<typeof
     await addonTab.click();
     const downloadLink = applicant.getByRole("link", {name: "Download OlympusMytikas-1.0.1.zip"});
     await expect(downloadLink).toBeVisible();
-    await expect(applicant.getByRole("form", {name:"Submit an Olympus release"})).toHaveCount(0);
+    await expect(applicant.getByRole("form", {name:"Submit an addon release"})).toHaveCount(0);
     const bookmark = new URL((await downloadLink.getAttribute("href"))!, url).href;
     const download = await context.request.get(bookmark);
     expect(download.status()).toBe(200);

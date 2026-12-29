@@ -5,9 +5,8 @@
   --line: #26344f; --line-strong: #5c7099; --text: #e8eefb; --muted: #a9b7d2;
   --accent: #93b8ff; --accent-hover: #b5ceff; --accent-ink: #08101f; --accent-soft: #1c2a4a; --focus: #ffd479;
   --head-bg: #0a101df2; --head-text: #e8eefb; --head-accent: #93b8ff; --head-hover: #1a2742;
-  --hero: url(/themes/night/hero.svg); --crest: url(/themes/night/crest.svg);
-  --hero-text: #eef3ff; --hero-accent: #b5ceff; --hero-foot: #070d1acc;
-  --hero-shade: linear-gradient(90deg, #060b17e6 0 30%, #060b1700 75%);
+  --intro-art: url(/themes/night/hero.svg); --crest: url(/themes/night/crest.svg);
+  --hero-text: #eef3ff; --hero-accent: #b5ceff;
   --intro-shade: linear-gradient(90deg, #070d1cf0 0 50%, #070d1c70);
   --danger: #ff9d8a; --danger-bg: #3b1e24; --ok: #8fe0b4; --ok-bg: #12302a;
   --on: #2c6a78; --on-ink: #ffffff; --heat-0: #0c1424; --heat-1: #16324a; --heat-2: #1d4a63; --heat-3: #23627a; --heat-4: #7fd6d0; --heat-ink: #ffffff;

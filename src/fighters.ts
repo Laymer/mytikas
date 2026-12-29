@@ -1,8 +1,9 @@
 import { ARMORY_BASE, limitedText, profileUrl } from "./armory.js";
+import { currentGuild, legacyGuild } from "./guild-transition.js";
 import { HttpError } from "./validation.js";
 
-const guild = { region: "us", nameSlug: "olympus-mytikas" };
-const guildUrl = `${ARMORY_BASE}/en-us/forever/us/armory/guild/${guild.nameSlug}`;
+type Guild = typeof currentGuild;
+const region = "us";
 // Document IDs published by Blizzard's guild-profile client for its read-only queries.
 const documents = {
   GetEssentialGuildData: "a38169a9f8c90daf2c1bb1bd8a608e34b43e075ddd7f96d657c2eb83282b310f",
@@ -26,9 +27,12 @@ export interface FightersPage {
   pageCount: number;
   updatedAt: string;
   stale: boolean;
+  showLegacy: boolean;
+  partial: boolean;
 }
 
-async function queryGuild(transport: typeof fetch, operationName: keyof typeof documents) {
+async function queryGuild(transport: typeof fetch, target: Guild, operationName: keyof typeof documents) {
+  const guild = { region, nameSlug: target.slug };
   const variables = operationName === "GetGuildRoster"
     ? { guild, showMessageOfTheDay: false, showRoles: false }
     : { guild };
@@ -37,7 +41,7 @@ async function queryGuild(transport: typeof fetch, operationName: keyof typeof d
     headers: {
       "Content-Type": "application/json",
       "Accept-Language": "en-US",
-      "Referer": guildUrl,
+      "Referer": `${ARMORY_BASE}/en-us/forever/us/armory/guild/${target.slug}`,
       "X-Static": "false",
     },
     body: JSON.stringify({
@@ -57,21 +61,23 @@ async function queryGuild(transport: typeof fetch, operationName: keyof typeof d
   return result.data.Guild;
 }
 
-async function fetchRoster(transport: typeof fetch): Promise<Fighter[]> {
+type RankedMember = { rank: number; fighter: Fighter };
+
+async function fetchRoster(transport: typeof fetch, target: Guild) {
   const [identity, listing] = await Promise.all([
-    queryGuild(transport, "GetEssentialGuildData"),
-    queryGuild(transport, "GetGuildRoster"),
+    queryGuild(transport, target, "GetEssentialGuildData"),
+    queryGuild(transport, target, "GetGuildRoster"),
   ]);
-  if (identity.name !== "Olympus Mytikas" || identity.ruleset?.name !== "PvP"
-      || listing._id !== "us-none-olympus-mytikas" || !Array.isArray(listing.roster)
+  if (identity.name !== target.name || identity.ruleset?.name !== "PvP"
+      || listing._id !== `${region}-none-${target.slug}` || !Array.isArray(listing.roster)
       || !Number.isSafeInteger(identity.memberCount) || identity.memberCount < 0)
     throw new Error("Unexpected armory guild or member count");
 
-  const members = new Map<string, { rank: number; fighter: Fighter }>();
+  const members = new Map<string, RankedMember>();
   for (const row of listing.roster) {
     const character = row?.character;
     const rank = row?.rank?.rankId;
-    if (!Number.isSafeInteger(rank) || rank < 0 || character?.region !== guild.region
+    if (!Number.isSafeInteger(rank) || rank < 0 || character?.region !== region
         || typeof character._id !== "string" || !character._id.trim()
         || typeof character.name !== "string" || !character.name.trim()
         || (character.surname != null && typeof character.surname !== "string")
@@ -87,21 +93,21 @@ async function fetchRoster(transport: typeof fetch): Promise<Fighter[]> {
     members.set(character._id, { rank, fighter });
   }
   if (members.size !== identity.memberCount) throw new Error("Incomplete armory roster");
-  return Array.from(members.values())
-    .sort((a, b) => a.rank - b.rank || byName.compare(a.fighter.name, b.fighter.name))
-    .map(({ fighter }) => fighter);
+  return members;
 }
 
-export function createFightersProvider(transport: typeof fetch = fetch, now = Date.now) {
-  let snapshot: { fighters: Fighter[]; updatedAt: number } | undefined;
+// Share refreshes and keep the last validated snapshot separately for each guild.
+// A hidden guild is never requested or included, even from a previously warm cache.
+function rosterCache(transport: typeof fetch, now: () => number, target: Guild) {
+  let snapshot: { members: Map<string, RankedMember>; updatedAt: number } | undefined;
   let refresh: Promise<void> | undefined;
   let nextAttempt = 0;
 
   async function update() {
     try {
-      const fighters = await fetchRoster(transport);
+      const members = await fetchRoster(transport, target);
       const updatedAt = now();
-      snapshot = { fighters, updatedAt };
+      snapshot = { members, updatedAt };
       nextAttempt = updatedAt + freshForMs;
     } catch {
       // Keep the complete prior snapshot while the upstream service recovers.
@@ -111,11 +117,35 @@ export function createFightersProvider(transport: typeof fetch = fetch, now = Da
     }
   }
 
-  return async (requestedPage?: unknown): Promise<FightersPage> => {
+  return async () => {
     if (now() >= nextAttempt) refresh ??= update();
     if (refresh) await refresh;
-    if (!snapshot) throw new HttpError(503, "The armory roster is temporarily unavailable.");
-    const { fighters, updatedAt } = snapshot;
+    return snapshot;
+  };
+}
+
+export function createFightersProvider(transport: typeof fetch = fetch, now = Date.now) {
+  const current = rosterCache(transport, now, currentGuild);
+  const legacy = rosterCache(transport, now, legacyGuild);
+  return async (requestedPage?: unknown, showLegacy = true): Promise<FightersPage> => {
+    const snapshots = await Promise.all(showLegacy ? [current(), legacy()] : [current()]);
+    const available = snapshots.filter(snapshot => snapshot !== undefined);
+    if (!available.length) throw new HttpError(503, "The armory roster is temporarily unavailable.");
+    const updatedAt = Math.min(...available.map(snapshot => snapshot.updatedAt));
+    // Armory updates can briefly show a transferred character in both guilds.
+    // Prefer Mytikas, then sort and paginate once across all visible members.
+    const members = new Map<string, RankedMember>();
+    const profiles = new Set<string>();
+    for (const snapshot of available) {
+      for (const [id, member] of snapshot.members) {
+        if (members.has(id) || profiles.has(member.fighter.armoryUrl)) continue;
+        members.set(id, member);
+        profiles.add(member.fighter.armoryUrl);
+      }
+    }
+    const fighters = Array.from(members.values())
+      .sort((a, b) => a.rank - b.rank || byName.compare(a.fighter.name, b.fighter.name))
+      .map(({ fighter }) => fighter);
     const pageCount = Math.max(1, Math.ceil(fighters.length / pageSize));
     const parsedPage = typeof requestedPage === "string" && /^\d+$/.test(requestedPage)
       ? Number(requestedPage) : requestedPage;
@@ -124,6 +154,7 @@ export function createFightersProvider(transport: typeof fetch = fetch, now = Da
     return {
       fighters: fighters.slice((page - 1) * pageSize, page * pageSize),
       total: fighters.length, page, pageCount,
+      showLegacy, partial: available.length !== snapshots.length,
       updatedAt: new Date(updatedAt).toISOString(),
       stale: now() - updatedAt >= freshForMs,
     };

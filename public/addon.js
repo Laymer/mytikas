@@ -56,7 +56,7 @@ async function showSubmissions(root) {
 
 function uploadForm(refresh) {
   const form = node("form");
-  form.setAttribute("aria-label", "Submit an Olympus release");
+  form.setAttribute("aria-label", "Submit an addon release");
   form.innerHTML = `<fieldset>
       <label for="release-version">Release version</label>
       <input id="release-version" name="version" required maxlength="26" placeholder="1.2.3" aria-describedby="archive-help">
@@ -105,9 +105,9 @@ function publisher(refreshFiles, submissionsEnabled, submissions, refreshSubmiss
   const panel = node("aside", undefined, "addon-publisher card");
   panel.setAttribute("aria-label", "Admin publishing");
   panel.innerHTML = `<h2>Publish</h2><label for="upload-type">Upload type</label>
-    <select id="upload-type"><option value="files">Addon files</option><option value="release">Olympus release</option></select>`;
+    <select id="upload-type"><option value="files">Addon files</option><option value="release">Addon release</option></select>`;
   const select = $("select", panel), files = filesForm(refreshFiles), release = node("section");
-  release.append(submissionsEnabled ? uploadForm(refreshSubmissions) : node("p", "Olympus release submissions are paused."));
+  release.append(submissionsEnabled ? uploadForm(refreshSubmissions) : node("p", "Addon release submissions are paused."));
   release.append(node("h3", "Submission history"), action("Refresh status", refreshSubmissions), submissions);
   release.hidden = true;
   select.addEventListener("change", () => {
@@ -159,7 +159,7 @@ async function render() {
   catalogue.append(files);
   if (me.canDownloadAddon) {
     const guide = node("section", undefined, "card");
-    guide.append(node("h2", "Olympus releases"),
+    guide.append(node("h2", "Addon releases"),
       node("p", "Extract the ZIP into _forever_/Interface/AddOns. Disable the standalone OlympusRecruit and KillOnSight addons, then reload World of Warcraft."));
     catalogue.append(guide, releases);
   } else {

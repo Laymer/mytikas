@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { seededOrder } from "../qa/reliability/seed.js";
-import { harness, Client, character, html, PASS } from "./harness.js";
+import { createServer } from "node:http";
+import { createApp } from "../src/app.js";
+import { scanTick } from "../src/blacklist.js";
+import { harness, Client, character, html, PASS, close, listen } from "./harness.js";
 import {
   checkMembership,
   parseProfile,
@@ -759,6 +762,133 @@ scenario("only admins choose the site design; every page receives it and falls b
     assert.deepEqual([css.status, await css.text()], [200, ""], "A failed lookup keeps the current UI");
   } finally {
     await h.pool.query("ALTER TABLE site_theme_events_unavailable RENAME TO site_theme_events");
+  }
+});
+
+const transitionPath = "/api/admin/guild-transition";
+const grace = { showLegacy: true, allowLegacy: true, revision: "0" };
+
+scenario("only admins change the independent grace settings, with immutable history and stale-save protection", async () => {
+  const admin = await staff(), mod = await staff("mod@example.test");
+  const { account } = await applicant();
+  const read = () => admin.request(transitionPath);
+  const first = await read();
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.data, { ...grace, updatedAt: null });
+  assert.equal(first.headers.get("cache-control"), "no-store");
+  const change = { ...grace, showLegacy: false };
+  assert.equal((await client().request(transitionPath)).status, 401);
+  for (const unauthorized of [mod, account]) {
+    assert.equal((await unauthorized.request(transitionPath)).status, 403);
+    assert.equal((await unauthorized.request(transitionPath, change)).status, 403);
+  }
+  assert.equal((await admin.request(transitionPath, change, { "X-CSRF-Token": "a".repeat(64) })).status, 403);
+  assert.equal((await admin.request(transitionPath, change, { Origin: "https://example.invalid" })).status, 403);
+  for (const bad of [{}, { ...change, revision: 0 }, { ...change, revision: "01" },
+    { ...change, allowLegacy: "true" }, { ...change, showLegacy: 0 }, { ...change, actorId: h.admin.id }])
+    assert.equal((await admin.request(transitionPath, bad)).status, 400);
+  const noChange = await admin.request(transitionPath, grace);
+  assert.deepEqual(noChange.data, first.data);
+  const simultaneous = await Promise.all([admin.request(transitionPath, change), admin.request(transitionPath, change)]);
+  assert.deepEqual(simultaneous.map(r => r.status).sort(), [200, 409]);
+  const saved = simultaneous.find(r => r.status === 200)!.data;
+  assert.ok(Number.isFinite(Date.parse(saved.updatedAt)));
+  assert.deepEqual(saved, { ...change, revision: "1", updatedAt: saved.updatedAt });
+  assert.deepEqual((await read()).data, saved);
+  assert.equal((await admin.request(transitionPath, { ...grace, allowLegacy: false })).status, 409);
+  await h.restart();
+  assert.deepEqual((await read()).data, saved);
+  const restored = await admin.request(transitionPath, { ...grace, revision: saved.revision });
+  assert.equal(restored.data.revision, "2");
+  assert.equal(restored.data.showLegacy, true);
+  assert.deepEqual((await h.pool.query("SELECT show_legacy, allow_legacy, actor_id FROM guild_transition_events ORDER BY id")).rows, [
+    { show_legacy: false, allow_legacy: true, actor_id: h.admin.id },
+    { show_legacy: true, allow_legacy: true, actor_id: h.admin.id },
+  ]);
+});
+
+scenario("ending the grace period while an Armory check is in flight preserves accounts and respects Mytikas membership", async () => {
+  const admin = await staff();
+  const { account: first, id: firstId } = await applicant("Legacy Pilot");
+  assert.equal((await action(admin, firstId, "approve")).status, 200);
+  const hidden = await admin.request(transitionPath, { ...grace, showLegacy: false });
+  assert.equal((await first.request("/api/application/check", {})).data.application.status, "JOINED");
+  const { account: second, id: secondId } = await applicant("Second Pilot");
+  assert.equal((await action(admin, secondId, "approve")).status, 200);
+  const result = await checkMembership(h.pool, secondId, async name => {
+    const verdict = await h.verify(name);
+    const stop = await admin.request(transitionPath, { ...grace, revision: hidden.data.revision, allowLegacy: false });
+    assert.equal(stop.status, 200);
+    return verdict;
+  });
+  assert.equal(result, "GUILD_MISMATCH");
+  assert.equal((await second.application()).application.status, "APPROVED");
+  assert.equal((await first.application()).application.status, "JOINED");
+  await h.pool.query("UPDATE applications SET last_check_at=NULL, next_check_at=now() WHERE id=$1", [secondId]);
+  await tick(h.pool, h.cfg.discordWebhook, h.cfg.origin, h.verify);
+  assert.equal((await second.application()).application.check_result, "GUILD_MISMATCH");
+  h.profiles.set("second-pilot", { character: character("Second Pilot", { guild: { name: " MYTIKAS " } }) });
+  await h.pool.query("UPDATE applications SET last_check_at=NULL WHERE id=$1", [secondId]);
+  const verified = await action(admin, secondId, "check");
+  assert.equal(verified.data.application.status, "JOINED");
+  assert.equal(verified.data.application.check_result, "MATCH");
+  assert.equal(membershipResult(character("Second Pilot", { guild: { name: "Mytikas Fans" } }), "Second Pilot"), "GUILD_MISMATCH");
+  assert.equal(membershipResult(character("Second Pilot", { guild: { name: "Mytikas" } }), "Second Pilot"), "MATCH");
+});
+
+scenario("blacklist scans follow membership eligibility independently of public visibility", async () => {
+  const admin = await staff();
+  await h.pool.query(`INSERT INTO blacklist_reports
+    (message_id,guild_id,channel_id,reporter_id,reported_at,character_name,character_key,reason)
+    VALUES ('1','2','3','4',now(),'Legacy Scout','legacy scout','Fixture')`);
+  const scan = async () => {
+    await h.pool.query("UPDATE blacklist_checks SET scan_day=current_date-2");
+    await scanTick(h.pool, h.verify);
+    return (await h.pool.query("SELECT result, present FROM blacklist_checks")).rows;
+  };
+  const visible = await admin.request(transitionPath, { ...grace, allowLegacy: false });
+  assert.deepEqual(await scan(), [{ result: "GUILD_MISMATCH", present: false }]);
+  assert.equal((await h.pool.query("SELECT id FROM blacklist_warnings")).rowCount, 0);
+  const allow = await admin.request(transitionPath, { ...grace, showLegacy: false, revision: visible.data.revision });
+  assert.equal(allow.status, 200);
+  assert.deepEqual(await scan(), [{ result: "MATCH", present: true }]);
+  assert.equal((await h.pool.query("SELECT id FROM blacklist_warnings")).rowCount, 1);
+  await admin.request(transitionPath, { ...grace, allowLegacy: false, revision: allow.data.revision });
+  h.profiles.set("legacy-scout", { character: character("Legacy Scout", { guild: { name: "Mytikas" } }) });
+  assert.deepEqual(await scan(), [{ result: "MATCH", present: true }]);
+  assert.equal((await h.pool.query("SELECT id FROM blacklist_warnings")).rowCount, 1);
+});
+
+scenario("an in-flight directory refresh cannot leak a now-hidden legacy roster", async () => {
+  const admin = await staff();
+  const queries: boolean[] = [];
+  const injected = createApp(h.pool, h.cfg, h.verify, async (_requested, showLegacy = true) => {
+    queries.push(showLegacy);
+    if (showLegacy)
+      assert.equal((await admin.request(transitionPath, { ...grace, showLegacy: false })).status, 200);
+    return {
+      fighters: [], total: showLegacy ? 1 : 0, page: 1, pageCount: 1,
+      stale: false, partial: false, showLegacy, updatedAt: new Date().toISOString(),
+    };
+  });
+  const server = createServer(injected);
+  const url = "http://127.0.0.1:" + await listen(server) + "/api/fighters";
+  try {
+    const response = await fetch(url);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("set-cookie"), null);
+    assert.equal((await response.json()).total, 0);
+    assert.deepEqual(queries, [true, false]);
+    assert.equal((await (await fetch(url)).json()).showLegacy, false);
+    await h.pool.query("ALTER TABLE guild_transition_events RENAME TO transition_unavailable");
+    try {
+      assert.equal((await (await fetch(url)).json()).showLegacy, false);
+    } finally {
+      await h.pool.query("ALTER TABLE transition_unavailable RENAME TO guild_transition_events");
+    }
+    assert.deepEqual(queries, [true, false, false, false]);
+  } finally {
+    await close(server);
   }
 });
 

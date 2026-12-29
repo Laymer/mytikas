@@ -19,13 +19,13 @@
   padding: 6px 8px;
   min-height: 40px;
 }
-.addon-publisher textarea { height: 54px; }
+.addon-publisher textarea { min-height: 64px; height: 64px; }
 .addon-publisher p.meta { margin: 5px 0; font-size: 13px; }
 .addon-publisher [role="status"]:empty { display: none; }
 .addon-publisher button { min-height: 40px; padding: 8px 12px; margin-top: 8px; }
 .addon-publisher form {
   margin-top: 10px;
-  border-top: 1px solid #ba965c40;
+  border-top: 1px solid var(--line);
 }
 .addon-publisher .checksum-toggle {
   text-transform: none;
@@ -43,7 +43,7 @@
   padding: 0;
 }
 .addon-file-list li { padding: 0.8rem 0; overflow-wrap: anywhere; }
-.addon-file-list li + li { border-top: 1px solid #ba965c40; }
+.addon-file-list li + li { border-top: 1px solid var(--line); }
 .addon-file-list a { color: var(--gold); text-decoration: underline; text-underline-offset: .16em; }
 .addon-page .addon-file-list details { padding: 0; margin: 4px 0; border: 0; }
 .addon-file-list li p { margin: 4px 0; }
@@ -51,7 +51,7 @@
 .file-visibility {
   font-size: 0.85rem;
   margin-inline-start: 0.8rem;
-  color: #c8c3a6;
+  color: var(--muted);
 }
 @media (max-width: 780px) {
   .addon-layout:has(.addon-publisher) { grid-template-columns: minmax(0, 1fr); }

@@ -1,3 +1,4 @@
+import { guildTransition } from "./guild-transition.js";
 import { renderRosters, rosterNavigation } from "./roster.js?v=account-menu";
 import {
   $,
@@ -43,6 +44,7 @@ async function render() {
     }),
   );
   root.append(bar);
+  if (user.role === "ADMIN") root.append(guildTransition());
   const columns = node("div", undefined, "columns"),
     queue = node("section", undefined, "card"),
     detail = node("div");

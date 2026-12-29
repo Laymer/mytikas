@@ -4,13 +4,13 @@
   --heat-2: #51704f;
   --heat-3: #7f9764;
   --heat-4: #bac88b;
-  --window: #debc7d;
+  --window: var(--accent-hover);
   min-width: 0;
-  font: .82rem/1.45 Arial, sans-serif;
-  color: #e8e1d2;
+  font: .82rem/1.45 var(--body-font);
+  color: var(--text);
 }
-.rank-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; margin-bottom: .6rem; color: #bac1b8; }
-.rank-legend strong { color: #e8e1d2; margin-right: auto; }
+.rank-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; margin-bottom: .6rem; color: var(--muted); }
+.rank-legend strong { color: var(--text); margin-right: auto; }
 .rank-scale { display: inline-flex; gap: 2px; align-items: center; font-variant-numeric: tabular-nums; }
 .rank-scale i { width: .68rem; height: .68rem; border-radius: 2px; background: var(--heat); }
 .rank-scale i:first-of-type { margin-left: .2rem; }
@@ -20,20 +20,20 @@
 .rank-heat-2 { --heat: var(--heat-2); }
 .rank-heat-3 { --heat: var(--heat-3); }
 .rank-heat-4 { --heat: var(--heat-4); }
-.rank-scroll { overflow-x: auto; border: 1px solid #49534b; border-radius: 5px; background: #111a18; }
+.rank-scroll { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--input-bg); }
 .rank-timeline { table-layout: fixed; border-collapse: separate; border-spacing: 0; width: 100%; min-width: 42rem; font-variant-numeric: tabular-nums; }
 .rank-timeline th { text-align: left; font-weight: normal; }
-.rank-timeline thead th { padding: .5rem 0 .45rem .2rem; background: #1a2420; font-size: .73rem; color: #bec7bb; }
-.rank-timeline th:first-child { position: sticky; left: 0; z-index: 1; width: 6rem; padding-left: .65rem; background: #1a2420; color: #e2e6d9; }
-.rank-timeline tbody th { border-top: 1px solid #35403a; white-space: nowrap; }
-.rank-timeline td { padding: 0; border-top: 1px solid #121a17; vertical-align: middle; }
-.rank-timeline td:empty { background: repeating-linear-gradient(130deg,#171e1c 0 2px,#35403a 2px 3px); }
+.rank-timeline thead th { padding: .5rem 0 .45rem .2rem; background: var(--surface-2); font-size: .73rem; color: var(--muted); }
+.rank-timeline th:first-child { position: sticky; left: 0; z-index: 1; width: 6rem; padding-left: .65rem; background: var(--surface-2); color: var(--text); }
+.rank-timeline tbody th { border-top: 1px solid var(--line); white-space: nowrap; }
+.rank-timeline td { padding: 0; border-top: 1px solid var(--surface); vertical-align: middle; }
+.rank-timeline td:empty { background: repeating-linear-gradient(130deg,var(--input-bg) 0 2px,var(--line) 2px 3px); }
 .rank-calendar .rank-slot {
   display: block; position: relative; width: 100%; height: 1.65rem; min-height: 0; touch-action: manipulation; padding: 0; margin: 0; border: 0;
   border-radius: 0; background: var(--heat); box-shadow: inset -1px 0 #111a1829; color: #171b14;
-  font: bold .67rem/1 Arial,sans-serif; text-transform: none; letter-spacing: 0; cursor: crosshair;
+  font: bold .67rem/1 var(--body-font); text-transform: none; letter-spacing: 0; cursor: crosshair;
 }
-.rank-calendar td:has(.rank-slot + .rank-slot) .rank-slot { height: .825rem; outline: 1px dotted #626d61; outline-offset: -1px; }
+.rank-calendar td:has(.rank-slot + .rank-slot) .rank-slot { height: 1.5rem; outline: 1px dotted #626d61; outline-offset: -1px; }
 .rank-timeline td:nth-child(3n+2) .rank-slot { border-left: 1px solid #82917c5c; }
 .rank-calendar .rank-slot[data-rank] { border-block: 2px solid #90ab98; }
 .rank-calendar .rank-slot[data-rank="1"] { border-color: var(--window); }
@@ -43,4 +43,4 @@
 .rank-calendar .rank-slot.rank-active { background: var(--window); border-color: #ffe2a6; box-shadow: none; }
 .rank-calendar .rank-active.rank-start::first-letter { color: #251e12; text-shadow: none; }
 .rank-calendar .rank-slot:focus-visible { z-index: 1; outline: 2px solid white; outline-offset: -2px; }
-.rank-inspect { margin: .55rem 0 0; color: #dce5d6; min-height: 1.5em; overflow-wrap: anywhere; }
+.rank-inspect { margin: .55rem 0 0; color: var(--muted); min-height: 1.5em; overflow-wrap: anywhere; }

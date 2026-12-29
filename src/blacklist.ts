@@ -1,3 +1,4 @@
+import { membershipDecision } from "./guild-transition.js";
 import { checkReportChannel, discordJson } from "./discord-bot.js";
 import type { PoolClient } from "pg";
 import { transaction, type Pool } from "./db.js";
@@ -171,7 +172,7 @@ export async function scanTick(pool: Pool, verify: Verify = verifyMembership) {
     ORDER BY r.character_key,r.reported_at LIMIT 5`)
   ).rows;
   for (const row of due) {
-    const result = await verify(row.character_name);
+    const observed = await verify(row.character_name);
     await transaction(pool, async (c) => {
       await c.query(moderationLock);
       if (!(await blocked(c, row.character_key))) return;
@@ -182,6 +183,7 @@ export async function scanTick(pool: Pool, verify: Verify = verifyMembership) {
         )
       ).rows[0];
       if (old && old.day >= row.day) return;
+      const result = await membershipDecision(c, observed);
       const present =
         result === "MATCH" || (!!old?.present && result !== "GUILD_MISMATCH");
       await c.query(

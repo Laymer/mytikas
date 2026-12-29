@@ -41,7 +41,7 @@ export async function checkReportChannel(
     !(application.flags & messageContentFlags)
   )
     throw new Error(
-      "Enable Message Content Intent for the Olympus Mytikas bot.",
+      "Enable Message Content Intent for the configured Discord bot.",
     );
   const bot = application.bot ?? (await discordJson("/users/@me"));
   if (typeof bot.id !== "string" || !snowflake.test(bot.id))

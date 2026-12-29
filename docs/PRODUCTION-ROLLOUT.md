@@ -87,14 +87,14 @@ Keep the existing session secret, email encryption key and application webhook. 
 | Process | Setting | Value |
 | --- | --- | --- |
 | Worker | ADDON_RELEASE_TOKEN | Fine-grained GitHub credential with Contents read access to the private Mytikas-Monster/OlympusMytikas repository |
-| Web and worker | DISCORD_GUILD_ID, DISCORD_BOT_TOKEN | Numeric guild ID and token for the guild-installed Olympus Mytikas bot |
+| Web and worker | DISCORD_GUILD_ID, DISCORD_BOT_TOKEN | Numeric guild ID and token for the guild-installed Discord bot |
 | Worker | DISCORD_BLACKLIST_CHANNEL_ID | Numeric ID copied from the reporting channel with Discord Developer Mode enabled |
 | Web | DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET | OAuth application credentials |
 | Web | DISCORD_INVITE_URL | Guild invitation URL |
 
 ### Install the reporting bot
 
-1. In the Discord Developer Portal, select or create the dedicated **Olympus Mytikas** application. Under **Bot**, turn on **Message Content Intent**. Under **OAuth2**, register `https://app.mytikas.monster/api/discord/callback`. Store the bot token and OAuth client credentials in the protected integration configuration. [Discord application settings](https://discord.com/developers/applications)
+1. In the Discord Developer Portal, select the configured application by its client ID. Its external display name may still be **Olympus Mytikas**. For a new installation, use a dedicated application. Under **Bot**, turn on **Message Content Intent**. Under **OAuth2**, register `https://app.mytikas.monster/api/discord/callback`. Store the bot token and OAuth client credentials in the protected integration configuration. [Discord application settings](https://discord.com/developers/applications)
 2. Enable **Guild Install**, select the `bot` scope under its default install settings, and copy the install link. A guild owner or a member with **Manage Server** opens that link and selects the guild. Member Home links individual Discord identities separately with the `identify` scope. [Discord installation contexts](https://docs.discord.com/developers/resources/application#installation-context)
 3. In **Edit Channel → Permissions** for the reporting channel, add the bot or its role and grant **View Channel**, **Read Message History** and **Send Messages**. Set the numeric guild and channel IDs in the protected configuration. Use the designated test channel and a separate database for the delivery rehearsal. [Discord channel permissions](https://docs.discord.com/developers/topics/permissions)
 4. Run the historical preview described below. It verifies the bot's Message Content access, channel identity and effective member permissions using read-only Discord API calls. This matters because Discord can return empty text when content access is disabled and an empty history when the bot lacks Read Message History. Confirm that counts include known reports before enabling the worker. [Discord message resource](https://docs.discord.com/developers/resources/message#get-channel-messages) · [Computed member permissions](https://docs.discord.com/developers/resources/channel#get-channel-member-permissions)
@@ -107,13 +107,13 @@ During a moderation backfill, set `MEMBERSHIP_DECISIONS_PAUSED=1` on the web and
 
 Recreate the affected services and recreate the tunnel last because it shares the web service's network namespace. Check `membershipDecisionsPaused`, `addonDownloadsPaused` and the signed-in account's `canDownloadAddon` on `/api/auth/me`. Registration, email verification, revisions, review history and moderation imports remain available. Restore membership decisions by setting their flag to `0` after the reviewed import has caught up.
 
-### Publish addon files and submit an Olympus release
+### Publish addon files and submit an addon release
 
 Sign in as a website administrator, open **Mytikas Addon** from the **My Tikas** menu and use its **Publish** sidebar.
 
 - Choose **Addon files** to upload a single file of any type, several files, or a folder. Choose **Private** for eligible members or **Public** for anyone with the link. Private is selected initially. The limit is 128 files and 8,000,000 bytes total. A single file downloads in its original format. Folders and multi-file selections download together as a ZIP.
-- Choose **Olympus release**, select the installable ZIP containing the `OlympusMytikas/` directory, enter the stable version from `OlympusMytikas.toc` and describe the changes players will see. **Submit for review** reserves that version. Follow the pull request from **Submission history**. After maintainers merge it and GitHub publishes the original ZIP, eligible website members can download it.
-- Checksum comparison is on by default. **Skip checksum verification** omits the browser checksum comparison for that upload. Every published download still displays the SHA-256 of the stored bytes. Olympus ZIPs also undergo manifest and layout validation.
+- Choose **Addon release**, select the installable ZIP containing the `OlympusMytikas/` directory, enter the stable version from `OlympusMytikas.toc` and describe the changes players will see. **Submit for review** reserves that version. Follow the pull request from **Submission history**. After maintainers merge it and GitHub publishes the original ZIP, eligible website members can download it.
+- Checksum comparison is on by default. **Skip checksum verification** omits the browser checksum comparison for that upload. Every published download still displays the SHA-256 of the stored bytes. Release ZIPs also undergo manifest and layout validation.
 
 Use **Make private** to restrict future downloads of a public file. Copies already downloaded remain with their recipients. Generic uploads and member downloads reside in the application database. The synchronizer keeps the submitted original in a dedicated archive database. Restore both databases together when moving an enabled deployment. The existing read-only GitHub importer can still import stable Olympus releases with unreserved versions. [Synchronizer deployment and backup guide](ADDON-SYNCHRONIZER.md)
 
@@ -150,3 +150,24 @@ Rehearse 013 on the verified restored copy first. If the self-check fails, its e
 Pages opened before the upgrade still send weekly size checkboxes. Their saves are refused with a request to reload, and nothing is written. New script and stylesheet versions keep cached copies of the old page from mixing with the new one.
 
 For rollback, preserve the upgraded database and coordinate the recovery point with the operator. Restore the verified pre-013 snapshot into fresh storage alongside its matching image and grants. An image-only rollback fails the schema readiness check. Per-size changes made after the snapshot require reconciliation.
+
+## Guild transition (migration 014)
+
+Coordinate a maintenance window with the active deployment operator. Follow
+the backup, isolated restore and writer-quiescence procedure above. Migration
+014 adds the empty `guild_transition_events` table and leaves existing rows
+unchanged. Apply the migration as owner, reapply `scripts/runtime-grants.sql`
+and start matching tested web and worker images. Verify schema readiness and
+worker health before reopening ingress.
+
+Rehearse the [transition controls](USER-MANUAL.md#manage-the-guild-transition)
+with test accounts and synthetic Armory data in isolation. Verify that only
+admins can edit the settings, that hiding Olympus Mytikas removes it even from
+a warm directory cache and that either switch can be restored independently.
+Check that both settings start enabled on the upgraded installation. Neither
+switch requires a deployment to change.
+
+For a full rollback, preserve the upgraded state and agree on a recovery point
+with the operator. Restore the verified pre-014 snapshot into fresh storage
+with its matching image and grants. An image-only rollback fails schema
+readiness. Reconcile changes made after the snapshot.

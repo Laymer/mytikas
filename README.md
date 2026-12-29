@@ -4,7 +4,7 @@
 
 See the [illustrated user manual](docs/USER-MANUAL.md) for applicant, staff, and demo walkthroughs.
 
-A self-contained Olympus Mytikas recruitment prototype: Node.js 24, TypeScript, Express 5, plain browser JavaScript, and PostgreSQL 18. The summit artwork, crest, styling, and complete chronicle were copied from the neighboring `olympus-mytikas/site` frontend. There is no runtime dependency on that repository.
+The Mytikas recruitment application uses Node.js 24, TypeScript, Express 5, plain browser JavaScript and PostgreSQL 18. Its First Light design preserves the historical chronicle from the neighboring `olympus-mytikas/site` frontend. There is no runtime dependency on that repository.
 
 ## Current rollout state — 9 November 2026
 
@@ -77,11 +77,13 @@ Both moderators and admins can review submissions, inspect accepted rules/histor
 
 The production verifier only requests `https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/<name-surname>`. Redirects are refused, fetch/body reading has a 10-second deadline, and decoded responses are limited to 2 MB. It extracts JSON from the known `character-profile-mount-initial-state` script and never evaluates JavaScript.
 
-All of these must match: normalized first name and surname, character region `us`, ruleset slug `pvp`, and guild name exactly `Olympus Mytikas` after normalization. A substring or unrelated occurrence in HTML is insufficient. Staff must verify character ownership during review or invitation; this check only establishes membership.
+The verifier requires a matching normalized first name and surname, region `us`, ruleset slug `pvp`, and the exact normalized guild name `Mytikas`. During the grace period it also accepts `Olympus Mytikas`. A substring or unrelated occurrence in HTML is insufficient. Staff must verify character ownership during review or invitation.
+
+Administrators can [manage the grace period](docs/USER-MANUAL.md#manage-the-guild-transition) separately for the public directory and Armory membership checks. Both settings start enabled and remain in effect until changed. Existing memberships, roles and raid assignments are preserved.
 
 Approval schedules a check for the next worker cycle (normally within five seconds). Subsequent checks are due every 15 minutes, without an open browser. **Check now** shares a one-minute cooldown between the owner and staff. Database leases prevent overlapping checks, and conditional updates prevent late responses from replacing a manual confirmation or newer workflow state. The worker stops checking once joined. Errors, blocked requests, missing profiles, and mismatches retain approval and expose the latest result. Staff can confirm joining manually.
 
-Run a separate live smoke check:
+The separate live smoke check reads a public profile without loading the site's settings. A result of `LEGACY_MATCH` means acceptance depends on the Armory setting.
 
 ```sh
 npm run smoke:armory
@@ -109,7 +111,8 @@ All mutation requests accept JSON, require the session's `X-CSRF-Token`, and rej
 | Route | Purpose |
 | --- | --- |
 | `GET /api/health` | Database/application readiness |
-| `GET /api/fighters?page=1` | Public Olympus Mytikas armory directory, 25 characters per page, ordered by guild rank and name |
+| `GET /api/fighters?page=1` | Public Mytikas Armory directory with optional grace period, 25 characters per page, ordered by guild rank and name |
+| `GET`, `POST /api/admin/guild-transition` | Admin-only [directory and Armory settings](docs/ARCHITECTURE.md#guild-transition) with revision checks |
 | `GET /api/auth/me` | Account and CSRF token |
 | `POST /api/auth/register` | Atomic account + first application |
 | `POST /api/auth/login`, `/api/auth/logout` | Session lifecycle |

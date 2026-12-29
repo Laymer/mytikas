@@ -39,6 +39,7 @@ try {
   const verify = fixtureVerifier(h.pool);
   assert.equal(await verify('Unknown Person'),'PROFILE_NOT_FOUND');
   assert.equal(await verify('Demo Submitted'),'MATCH');
+  assert.equal(await verify('Demo Armory'),'LEGACY_MATCH');
   assert.equal(await verify('Demo Approved'),'GUILD_MISMATCH');
   for (const [state,result] of [['missing','PROFILE_NOT_FOUND'],['unavailable','UNAVAILABLE'],['outsider','GUILD_MISMATCH'],['member','MATCH']]) {
     await h.pool.query("UPDATE demo_fixtures SET state=$1 WHERE character_key='demo approved'",[state]);

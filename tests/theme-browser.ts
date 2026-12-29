@@ -6,10 +6,10 @@ import { myTikas } from "./nav.js";
 // Each site design only restyles the current UI. Compare every page with the current UI, as loaded and
 // with the My Tikas menu open, and require the same visible controls, no extra horizontal scrolling,
 // readable text on solid backgrounds and a menu that stays on screen.
-const pages = ["/", "/account.html", "/admin.html", "/availability.html", "/roster.html", "/fighters.html", "/blacklist.html", "/addon.html"];
+const pages = ["/", "/account.html", "/admin.html", "/availability.html", "/roster.html", "/fighters.html", "/blacklist.html", "/addon.html", "/email.html", "/api/racing/play"];
 const viewports = [{ width: 390, height: 844 }, { width: 1280, height: 900 }];
 const backgrounds: Record<string, string> = {
-  classic: "rgb(12, 16, 17)", marble: "rgb(245, 241, 233)", night: "rgb(10, 16, 29)", warcamp: "rgb(23, 16, 14)",
+  classic: "rgb(11, 14, 20)", marble: "rgb(245, 241, 233)", night: "rgb(10, 16, 29)", warcamp: "rgb(23, 16, 14)",
 };
 
 type Inventory = { background: string; controls: string[]; overflow: number; lowContrast: string[]; measured: number };
@@ -77,6 +77,12 @@ export async function themesBrowser(browser: Browser, origin: string) {
   const admin = new Client(origin);
   await admin.login();
   const [name, value] = admin.cookie.split("=") as [string, string];
+  const rider = new Client(origin);
+  await rider.signup("Theme Rider");
+  const id = (await rider.application()).application.id;
+  await admin.request(`/api/admin/applications/${id}/approve`, {});
+  await admin.request(`/api/admin/applications/${id}/join`, {});
+  const [riderName, riderValue] = rider.cookie.split("=") as [string, string];
   const baseline = new Map<string, Inventory>();
   for (const theme of ["classic", "marble", "night", "warcamp"]) {
     assert.equal((await admin.request("/api/admin/theme", { theme })).status, 200);
@@ -94,7 +100,11 @@ export async function themesBrowser(browser: Browser, origin: string) {
       const page = await context.newPage(), errors: string[] = [];
       page.on("pageerror", e => errors.push(e.message));
       for (const path of pages) {
-        await page.goto(origin + path);
+        if (path === "/api/racing/play")
+          await context.addCookies([{ name: riderName, value: riderValue, url: origin, httpOnly: true, sameSite: "Lax" }]);
+        const response = await page.goto(origin + path);
+        assert.equal(response?.status(), 200, path);
+        await expect(page).toHaveTitle(/Mytikas/i);
         await page.waitForLoadState("networkidle");
         // Each page as loaded, then with the My Tikas menu open where the signed-in bar has it. The pointer
         // rests away from the bar, so the menu is not opened by hover where the last page had its button.
@@ -110,10 +120,16 @@ export async function themesBrowser(browser: Browser, origin: string) {
           states.push([" with My Tikas open", await page.evaluate(inventoryScript) as Inventory]);
           await page.keyboard.press("Escape");
         }
+        if (path === "/admin.html") {
+          await page.locator(".transition summary").click();
+          await expect(page.getByLabel("Show members on Our fighters")).toBeEnabled();
+          states.push([" with Guild transition open", await page.evaluate(inventoryScript) as Inventory]);
+        }
         for (const [state, seen] of states) {
           const key = viewport.width + path + state, where = `${theme} ${key}`;
           assert.equal(seen.background, backgrounds[theme], where + " applies its stylesheet");
-          if (theme === "classic") { baseline.set(key, seen); continue; }
+          assert.ok(seen.overflow <= 0, `${where} overflows horizontally`);
+          if (theme === "classic") baseline.set(key, seen);
           const current = baseline.get(key);
           assert.ok(current, where + " has the same states as the current UI");
           assert.deepEqual(seen.controls, current.controls, where + " offers the same visible controls as the current UI");

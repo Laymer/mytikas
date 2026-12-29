@@ -22,6 +22,7 @@ export async function fightersBrowser(page: Page, origin: string, checkpoint: ()
     const current = Math.min(requested, pageCount);
     return route.fulfill({json: {
       fighters: roster.slice((current - 1) * 25, current * 25),
+      showLegacy: state === "stale", partial: state === "stale",
       total: roster.length, page: current, pageCount, updatedAt, stale: state === "stale",
     }});
   });
@@ -42,6 +43,7 @@ export async function fightersBrowser(page: Page, origin: string, checkpoint: ()
   await expect(page.getByText("Page 1 of 2", {exact: true})).toBeVisible();
   await expect(previous).toHaveCount(0);
   assert.ok(await noOverflow(), "Desktop directory overflows");
+  await expect(page.getByText(/Olympus Mytikas/)).toHaveCount(0);
   // The card itself is keyboard-accessible and leads to the official profile.
   // Fulfil only that navigation locally so this suite never contacts the armory.
   await page.context().route(fighters[0]!.armoryUrl, route => route.fulfill({contentType: "text/html", body: "<title>Isolated armory</title>"}));
@@ -77,6 +79,8 @@ export async function fightersBrowser(page: Page, origin: string, checkpoint: ()
   await expect(cards).toHaveCount(25);
   const formattedDate = await page.evaluate(value => new Date(value).toLocaleString(), updatedAt);
   await expect(page.getByText(`Showing the armory roster from ${formattedDate}.`)).toBeVisible();
+  await expect(page.getByText(/during the guild transition/i)).toContainText("Mytikas and Olympus Mytikas");
+  await expect(page.getByText(/one guild roster is temporarily unavailable/i)).toBeVisible();
   state = "unavailable";
   await checkpoint();
   await page.reload();

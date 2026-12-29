@@ -1,11 +1,8 @@
-/** Preservation check against the reviewed navigation update.
- * Render the fixed reference commit and today's landing artifact in
- * the same Chromium process. Compare header/hero pixels at desktop and mobile
- * sizes with the requested Fighters link added to the reference navigation. Recruitment availability copy is intentionally outside this preserved
- * region; account failure messages are checked behaviorally below.
- * The reference changes only navigation sizing, casing and responsive spacing;
- * the original hero and artwork remain unchanged.
+/** Exact same-browser comparison to the approved First Light layout. Replaces
+ * ca601ef754db6ebd5a096417d312346632a322db, which predates the new identity
+ * and needed a synthetic Fighters link. Never update this fixture as part of CI.
  */
+import { createHash } from "node:crypto";
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -13,16 +10,27 @@ import { createServer } from "node:http";
 import { mkdtemp, mkdir, readFile, writeFile, symlink, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, extname } from "node:path";
-const baseline = "ca601ef754db6ebd5a096417d312346632a322db";
+const baseline = "First Light";
+const reference = resolve("tests/fixtures/first-light");
+const manifest = await readFile(join(reference, "manifest.json"));
+const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+// Independently pin the HTML/CSS and every approved asset. Reuse identical
+// binary blobs and JS by digest to avoid checking a second copy into Git.
+assert.equal(digest(manifest), "dce533638575e65c8f50c1f5f70066ccac42d177241a33d2293abac2125eac7a", "Unreviewed visual reference change");
+const hashes: Record<string, string> = JSON.parse(manifest.toString());
 const directory = await mkdtemp(join(tmpdir(), "mytikas-visual-"));
 await mkdir(join(directory, "baseline/assets"), { recursive: true });
-for (const file of ["index.html", "style.css", "content.js", "assets/crest.svg", "assets/summit.png"]) {
-  await writeFile(join(directory, "baseline", file), execFileSync("git", ["show", `${baseline}:public/${file}`], { maxBuffer: 16 * 1024 * 1024 }));
+for (const [file, hash] of Object.entries(hashes)) {
+  assert.match(file, /^(assets\/)?[a-z0-9-]+\.[a-z]+$/);
+  const bytes = await readFile(join(["index.html", "style.css"].includes(file) ? reference : "public", file));
+  assert.equal(digest(bytes), hash, `Visual reference differs: ${file}`);
+  await writeFile(join(directory, "baseline", file), bytes);
 }
 await symlink(resolve("public"), join(directory, "public"), "dir");
 execFileSync(process.execPath, [resolve("scripts/build-landing.mjs")], { cwd: directory, env: { ...process.env, APP_ORIGIN: "https://app.mytikas.test" } });
 const server = createServer(async (req, res) => {
   const path = req.url?.split("?")[0] || "/";
+  if (path === "/theme.css") { res.setHeader("Content-Type", "text/css"); res.end(""); return; }
   if (path === "/api/runtime") { res.setHeader("Content-Type", "application/json"); res.end('{"mode":"normal"}'); return; }
   if (path === "/api/auth/me") { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ user: null, csrfToken: "a".repeat(64) })); return; }
   if (path === "/api/rules") { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ id: 1, prototype: true, content: "Isolated visual-test rules." })); return; }
@@ -32,7 +40,7 @@ const server = createServer(async (req, res) => {
   if (!file || !/^[a-z0-9./-]+$/i.test(file) || file.includes("..")) { res.writeHead(404).end(); return; }
   const base = match ? join(directory, match[1] === "baseline" ? "baseline" : "landing-dist") : resolve("public");
   try {
-    const mime: Record<string, string> = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
+    const mime: Record<string, string> = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".avif": "image/avif", ".webp": "image/webp", ".jpg": "image/jpeg" };
     res.setHeader("Content-Type", mime[extname(file)] || "application/octet-stream");
     res.end(await readFile(join(base, file)));
   } catch { res.writeHead(404).end(); }
@@ -47,24 +55,17 @@ try {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await mkdir("test-results/visual", { recursive: true });
-  for (const [name, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
+  for (const [name, width, height] of [["desktop", 1440, 1000], ["tablet", 768, 1024], ["compact", 320, 568], ["mobile", 390, 844]] as const) {
     await page.setViewportSize({ width, height });
     const shots: Record<string, Buffer[]> = {};
     for (const version of ["baseline", "current"]) {
       await page.goto(`${origin}/${version}/`, { waitUntil: "networkidle" });
-      // Apply the single intended navigation change to the reference. Keep the
-      // screenshot comparison for the full header, including mobile wrapping.
-      if (version === "baseline") {
-        await page.locator("header nav").evaluate(nav => {
-          const fighters = document.createElement("a");
-          fighters.textContent = "Our fighters";
-          fighters.href = "/fighters.html";
-          nav.insertBefore(fighters, nav.lastElementChild);
-        });
-      } else {
-        await expect(page.getByRole("navigation", {name: "Main navigation"}).getByRole("link", {name: "Our fighters"}))
-          .toHaveAttribute("href", "https://app.mytikas.test/fighters.html");
-      }
+      const fighters = page.getByRole("navigation", {name: "Main navigation"}).getByRole("link", {name: "Our fighters"});
+      await expect(fighters).toHaveCount(1);
+      await expect(fighters).toHaveAttribute("href", "https://app.mytikas.test/fighters.html");
+      await page.locator("header img, .hero-art img").evaluateAll(images =>
+        Promise.all(images.map(image => (image as HTMLImageElement).decode())));
+      await expect(page.locator(".hero-art img")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${version}/${name} overflows`);
       shots[version] = [];
