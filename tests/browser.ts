@@ -77,6 +77,8 @@ try {
     .getByLabel("Why do you want to join?")
     .fill("I enjoy guild groups.");
   await expect(applicant.locator("#counter")).toHaveText("21 / 300 characters");
+  await applicant.keyboard.press("Tab");
+  await expect(applicant.getByRole("region", { name: "Guild rules version 1" })).toBeFocused();
   await applicant
     .getByRole("button", { name: "Create account & apply" })
     .click();
@@ -166,6 +168,7 @@ try {
   await expect(applicant.locator(".tag")).toHaveText("SUBMITTED");
   await applicant.unroute("**/api/application");
   await applicant.getByText("Submission history (2)", { exact: true }).click();
+  await expect(applicant.getByRole("region", { name: "Guild rules version 1" })).toHaveAttribute("tabindex", "0");
   await expect(
     applicant.getByText("Revision 1 · Browser Summit", { exact: true }),
   ).toBeVisible();

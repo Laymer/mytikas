@@ -91,7 +91,10 @@
 #agenda { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #agenda thead th { padding: .2rem; }
 #agenda tbody th { padding: 0 .2rem; }
-#agenda .slot { display: block; width: 100%; min-height: 30px; margin: 0; padding: .2rem; border: 0; border-radius: 0;
+/* Keep grid lines within the draggable buttons so a drag can start on a row boundary. */
+#agenda tbody td:not(.empty) { border: 0; }
+#agenda .slot { display: block; width: 100%; min-height: 31px; margin: 0; padding: .2rem;
+  border: 0; border-radius: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   background: var(--input-bg); color: var(--text); line-height: 1.4; text-transform: none; letter-spacing: 0;
   cursor: cell; touch-action: manipulation; }
 #agenda .slot + .slot { border-top: 1px dotted var(--line-strong); }
