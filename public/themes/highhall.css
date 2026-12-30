@@ -1,0 +1,736 @@
+/* First Light — The High Hall. Served after base.css exclusively via /theme.css. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1521;
+  --surface: #101b29;
+  --surface-2: var(--fl-midnight);
+  --input-bg: #0a121d;
+  --hover: var(--fl-mountain);
+  --line: #35485d;
+  --line-strong: #87a2ba;
+  --text: var(--fl-ivory);
+  --muted: var(--fl-silver);
+  --accent: var(--fl-gold);
+  --accent-hover: var(--fl-amber);
+  --accent-ink: #12100c;
+  --accent-soft: #30291e;
+  --focus: #9ddeff;
+  --head-bg: #0c1521;
+  --head-text: var(--text);
+  --head-accent: var(--accent-hover);
+  --head-hover: #20334a;
+  --menu-bg: #101d2d;
+  --crest: url(/assets/crest.svg);
+  --hero-text: #fff1d4;
+  --hero-accent: #ffda95;
+  --intro-art: none;
+  --intro-shade: linear-gradient(90deg, #08111df5, #0b1422e6 32%, #0c1625b8 55%, transparent 76%);
+  --danger: #ffad9f;
+  --danger-bg: #402125;
+  --ok: #a5e8be;
+  --ok-bg: #123529;
+  --on: #326859;
+  --on-ink: var(--text);
+  --rank-window: var(--accent-hover);
+  --tank: #78b8ff;
+  --healer: #80e7a1;
+  --dps: #ff9393;
+  --c-warrior: #c79c6e;
+  --c-paladin: #f58cba;
+  --c-hunter: #abd473;
+  --c-rogue: #fff569;
+  --c-priest: #fff;
+  --c-shaman: #70b5ff;
+  --c-mage: #69ccf0;
+  --c-warlock: #b6a1e9;
+  --c-druid: #ff9436;
+  --head-font: var(--book);
+  --body-font: var(--ui);
+  --radius: 3px;
+  --radius-lg: 5px;
+  --shadow: 0 10px 24px -14px #000b, inset 0 1px #ffffff0b;
+  --hh-polished: #ffe3a7;
+  --hh-recess: inset 0 2px 6px #03091091, 0 1px #ffffff0d;
+  --hh-warning: #ffd18a;
+  --hh-edge: #896639;
+}
+
+/* The lintel. Keep the menu outside the decorative layers and scroll the
+   header away whenever the agenda owns the top of the viewport. */
+body { font: 1rem/1.55 var(--body-font); }
+body:not(:has(#water)) header {
+  padding: .8rem 5%;
+  border-color: var(--hh-edge);
+  box-shadow: inset 0 -3px #060e19, inset 0 -4px #d5ab612b, 0 5px 20px #0005;
+}
+header::before, header::after, .portal-intro::after, footer::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+body:not(:has(#water)) header::before {
+  inset: 0;
+  background: url(/themes/highhall/materials/steel-dark.webp);
+  opacity: .045;
+}
+body:not(:has(#water)) header::after {
+  inset: auto 0 -6px;
+  height: 15px;
+  background: url(/themes/highhall/ornaments/divider-ridge.svg) center / auto 100% no-repeat;
+}
+body:not(:has(#water)) header .brand {
+  font: 600 1.16rem/1.3 var(--head-font);
+  letter-spacing: .16em;
+}
+body:not(:has(#water)) header .brand img {
+  content: url(/themes/highhall/heraldry/crest-ceremonial.svg);
+  width: 43px;
+  height: auto;
+}
+header .brand span { color: var(--hero-text); }
+header .brand:hover span { color: var(--hh-polished); }
+header nav { font: 600 .9375rem/1.3 var(--body-font); gap: .35rem; }
+header nav > a, .account-menu > a { position: relative; }
+header nav > a[aria-current], .account-menu:has([aria-current]) > a {
+  color: var(--hh-polished);
+  background: var(--head-hover);
+  box-shadow: inset 0 -1px var(--accent);
+}
+header nav > a[aria-current]::after, .account-menu:has([aria-current]) > a::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: auto 0 -5px;
+  height: 12px;
+  background: url(/themes/highhall/ornaments/nav-marker.svg) center no-repeat;
+}
+.account-links {
+  border-color: var(--hh-edge);
+  border-top-color: var(--hh-polished);
+  box-shadow: 0 16px 32px #0009, inset 0 0 0 3px #07111e;
+}
+.account-links a[aria-current] { color: var(--hh-polished); }
+.account-links :is(a, button):focus-visible { outline-offset: -4px; }
+footer { position: relative; gap: .5rem 1rem; letter-spacing: .035em; }
+footer::before {
+  inset: -10px 0 auto;
+  height: 20px;
+  background: url(/themes/highhall/ornaments/divider-star.svg) center / min(80%, 30rem) 100% no-repeat;
+}
+
+/* The summit remains a single original picture. Only the application copy
+   receives the ceremonial finishes below. */
+body.landing { font: 1.125rem/1.65 var(--book); }
+.landing .hero .sub { font-family: var(--book); }
+.landing .recruitment img {
+  content: url(/themes/highhall/heraldry/crest-ceremonial.svg);
+  width: 106px;
+  height: auto;
+}
+.landing .archive { box-shadow: inset 0 2px #c9a45c22, inset 0 -2px #c9a45c22; }
+.landing #chronicle summary { color: var(--hh-polished); }
+.landing footer .brand img { content: normal; width: 24px; height: auto; }
+
+/* Frame the painting independently of the text. Portal geometry is driven
+   by the HTML, never by the intrinsic height of a downloaded illustration. */
+.portal-intro {
+  --intro-art: var(--hh-desktop, none);
+  background: var(--intro-shade), var(--intro-art) center 48% / cover no-repeat var(--surface);
+  border-color: var(--hh-edge);
+  border-radius: 2px;
+  padding: clamp(26px, 3vw, 42px) clamp(26px, 4vw, 48px);
+  box-shadow: 0 12px 24px -16px #000, inset 0 0 24px #060c1766;
+}
+.portal-intro::after {
+  inset: 0;
+  border: 1px solid transparent;
+  border-image: url(/themes/highhall/ornaments/frame-ceremonial.svg) 40 / 33px;
+}
+.portal .portal-intro h1 {
+  font-size: clamp(2rem, 4.2vw, 3.5rem);
+  max-width: 59%;
+  color: var(--hero-text);
+  text-shadow: 0 2px #6d4724, 0 3px 14px #000b;
+}
+.portal-intro .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-size: .75rem;
+  letter-spacing: .18em;
+}
+.portal-intro .eyebrow::before {
+  content: "";
+  flex: none;
+  width: 13px;
+  height: 16px;
+  background: url(/themes/highhall/heraldry/star-four-point.svg) center / contain no-repeat;
+}
+.portal-intro > p:last-child {
+  max-width: min(56%, 39rem);
+  color: var(--text);
+  line-height: 1.55;
+}
+.portal-intro #fighter-total { color: var(--hh-polished); font-variant-numeric: tabular-nums; }
+:is(.addon-page, .blacklist-page) .portal-intro {
+  padding-block: clamp(26px, 3vw, 40px);
+}
+.portal:has(#planner) .portal-intro { padding-block: 25px; margin-bottom: 20px; }
+
+/* Keep the footer below the fold while account or agenda data arrives.
+   Reserve the rank table only during the disabled, empty loading state. */
+.portal:has(#planner[hidden]):has(#signin[hidden]):has(#message[hidden]),
+body:has(> script[src^="/account.js"]) .portal:has(#workspace:empty, #workspace > p:only-child):has(#message[hidden]) {
+  min-height: 100vh;
+}
+#planner:disabled #ranked-calendar:empty { min-height: 20rem; }
+
+/* Steel panels, restrained gold joinery and dark reading surfaces. Keep
+   scrolling and positioning on the original child regions. */
+.portal .card, dialog {
+  border-image: url(/themes/highhall/ornaments/frame-forged.svg) 30 / 23px;
+  box-shadow: var(--shadow);
+}
+.portal .card .card, .portal .rules, .report-scroll {
+  background-color: var(--input-bg);
+  border-image: url(/themes/highhall/ornaments/frame-recessed.svg) 18 / 14px;
+  box-shadow: var(--hh-recess);
+}
+.portal .card h2, dialog h2 {
+  color: var(--hero-text);
+  font-size: clamp(1.5rem, 2.4vw, 1.95rem);
+}
+.portal .card > h2:first-child::after, dialog h2::after {
+  content: "";
+  display: block;
+  width: min(100%, 16rem);
+  height: 8px;
+  margin-top: .55rem;
+  background: url(/themes/highhall/ornaments/divider-fine.svg) left / 100% 100% no-repeat;
+}
+.portal :is(a, summary) { text-underline-offset: .22em; }
+.portal summary { color: var(--hero-accent); min-height: 44px; }
+.portal summary::marker { color: var(--accent); }
+.portal details[open] > summary { color: var(--hh-polished); }
+.portal .meta, .counter, .checksum, time { font-variant-numeric: tabular-nums; }
+.portal :is(.meta, .counter) { line-height: 1.55; }
+.portal .rules {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--line);
+  padding: 18px;
+  line-height: 1.7;
+  scrollbar-color: var(--line-strong) var(--input-bg);
+}
+.portal label { color: var(--text); }
+.portal input:not([type="checkbox"], [type="radio"]), .portal textarea, .portal select,
+dialog select {
+  color: var(--text);
+  background-color: var(--input-bg);
+  border-color: var(--line-strong);
+  border-radius: var(--radius);
+  font-size: 1rem;
+  box-shadow: var(--hh-recess);
+}
+.portal :is(input, select, textarea):enabled:hover, dialog select:hover { border-color: var(--accent-hover); }
+.portal :is(input, textarea, select):user-invalid { border-color: var(--danger); box-shadow: inset 3px 0 var(--danger); }
+.portal .check { min-height: 44px; cursor: pointer; }
+.portal .check:hover { color: var(--hh-polished); }
+.portal .check input { accent-color: var(--accent-hover); }
+.portal textarea:user-invalid + .counter { color: var(--danger); font-weight: 700; }
+.portal input[type="file"]::file-selector-button {
+  background: var(--surface-2);
+  color: var(--hero-text);
+  border: 1px solid var(--line-strong);
+  padding: .45rem;
+  cursor: pointer;
+}
+
+/* Leave grid hit regions, native form affordances and disclosure arrows alone. */
+.portal button:where(:not(.slot, .hour-fill, .day-fill, .roster-cell, .rank-slot, .raid-choice, #overlap-grid button)),
+.portal .button, dialog button {
+  font-size: .875rem;
+  border-image: url(/themes/highhall/ornaments/button-steel.svg) 16 / 12px;
+  box-shadow: inset 0 1px #ffffff18, 0 2px 3px #03091377;
+}
+.portal button.primary, .portal button[type="submit"],
+.portal button:is([data-decision="approve"], [data-decision="join"]) {
+  border-image: url(/themes/highhall/ornaments/button-gold.svg) 16 / 13px;
+  background: #e6bf7c;
+  color: var(--accent-ink);
+  box-shadow: inset 0 2px 0 #ffe6aa, inset 0 -2px 0 #94622c, 0 2px 5px #0006;
+}
+.portal :is(button.primary, button[type="submit"], [data-decision="approve"], [data-decision="join"]):enabled:hover {
+  background: var(--hh-polished);
+  color: var(--accent-ink);
+}
+.portal button.secondary { color: var(--hero-text); }
+.portal button:enabled:active:where(:not(.slot,.hour-fill,.day-fill,.rank-slot,.roster-cell,.raid-choice,#overlap-grid button)),
+dialog button:active { box-shadow: inset 0 3px 6px #0006; }
+.portal :is(button, input, select, textarea):disabled, dialog select:disabled {
+  opacity: 1;
+  background: #18212d;
+  color: #9aa7b6;
+  border-image: none;
+  border-color: #536679;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.portal :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible,
+dialog :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.portal :is(.rules, .report-scroll, .roster-scroll, .agenda-scroll, .report-scroll th):focus-visible {
+  outline-offset: -3px;
+}
+#message, .portal p[role="alert"]:not([hidden]), .portal p.card[role="status"] {
+  border: 1px solid var(--danger);
+  border-left-width: 4px;
+  background: var(--danger-bg);
+  padding: .9rem 1rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#message.success { border-color: var(--ok); background: var(--ok-bg); }
+.portal p.card[role="status"] {
+  border-color: var(--hh-warning);
+  background: #392b18;
+  color: var(--hh-warning);
+}
+.portal :is([role="alert"], [role="status"]):focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+.portal .tag {
+  background: var(--accent-soft);
+  border-color: var(--hh-edge);
+  color: var(--hh-polished);
+  padding: .22rem .65rem;
+}
+.tag::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 12px;
+  height: 12px;
+  margin-right: .4rem;
+  background: url(/themes/highhall/ornaments/selection-diamond.svg) center / contain no-repeat;
+}
+.portal .history { border-left: 1px solid var(--hh-edge); margin-left: .5rem; }
+.portal .history li::marker { color: var(--accent-hover); }
+.portal .history .plain { border-left: 2px solid var(--line-strong); padding-left: 1rem; }
+.portal .empty { color: #bbc7d5; }
+
+/* Material insets stay behind the contents of these panels. The needlework
+   and metal insignia are confined to the free end of existing headings. */
+.card:has(> #login, > #signup), .addon-publisher {
+  position: relative;
+  isolation: isolate;
+}
+.card:has(> #login, > #signup)::before, .addon-publisher::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 5px;
+  z-index: -1;
+  background: url(/themes/highhall/materials/navy-cloth.webp);
+  opacity: .09;
+}
+.addon-publisher::before { background-image: url(/themes/highhall/materials/leather.webp); opacity: .045; }
+.card:has(> #login, > #signup) button[type="submit"]:enabled {
+  position: relative;
+  isolation: isolate;
+}
+.card:has(> #login, > #signup) button[type="submit"]:enabled::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: url(/themes/highhall/materials/gold-brushed.webp);
+  opacity: .22;
+}
+@media (min-width: 48rem) {
+  .card:has(> #signup) > h2 { padding-right: 3rem; }
+  .card:has(> #signup)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 2px 2rem auto auto;
+    width: 3rem;
+    height: 4.5rem;
+    background: url(/themes/highhall/heraldry/standard-short.svg) center / contain no-repeat;
+  }
+  #workspace:has(> .toolbar) > .card:has(> a[href="/availability.html"]) > h2 {
+    padding-right: 30%;
+    background: url(/themes/highhall/heraldry/summit-engraving.svg) right bottom / 32% auto no-repeat;
+  }
+  #workspace:has(> .toolbar) > .card:has(> a[href="/addon.html"]) > h2 {
+    padding-right: 4rem;
+    background: url(/themes/highhall/heraldry/seal-gold.svg) right center / contain no-repeat;
+  }
+}
+
+/* Only the chosen image-set is painted. Wait for login or the signed-in
+   toolbar before choosing the account scene, including on sign-out. */
+.portal:has(#login) {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/ceremonial-gates-m-b75174f3.avif) type("image/avif"),
+    url(/themes/highhall/scenes/ceremonial-gates-m-b9517087.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/ceremonial-gates-t-c15c681f.avif) type("image/avif"),
+    url(/themes/highhall/scenes/ceremonial-gates-t-4bb967ad.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/ceremonial-gates-t-4bb967ad.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/ceremonial-gates-d-1c4e9930.avif) type("image/avif"),
+    url(/themes/highhall/scenes/ceremonial-gates-d-5fc53b67.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/ceremonial-gates-u-69bce74e.avif) type("image/avif"),
+    url(/themes/highhall/scenes/ceremonial-gates-u-681ab671.webp) type("image/webp"));
+}
+body:has(> script[src^="/account.js"]) .portal:has(#workspace > .toolbar) {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/high-hall-m-880c1b66.avif) type("image/avif"),
+    url(/themes/highhall/scenes/high-hall-m-09c4670f.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/high-hall-t-460809fa.avif) type("image/avif"),
+    url(/themes/highhall/scenes/high-hall-t-22af8135.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/high-hall-t-22af8135.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/high-hall-d-cbf6edf9.avif) type("image/avif"),
+    url(/themes/highhall/scenes/high-hall-d-db2ebd61.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/high-hall-u-529ff35d.avif) type("image/avif"),
+    url(/themes/highhall/scenes/high-hall-u-d0005787.webp) type("image/webp"));
+}
+.portal:has(#fighter-results) {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/champions-balcony-m-378a1f20.avif) type("image/avif"),
+    url(/themes/highhall/scenes/champions-balcony-m-0ade4a12.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/champions-balcony-t-df97ae2e.avif) type("image/avif"),
+    url(/themes/highhall/scenes/champions-balcony-t-bbd65274.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/champions-balcony-t-bbd65274.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/champions-balcony-d-5f9163d0.avif) type("image/avif"),
+    url(/themes/highhall/scenes/champions-balcony-d-af54776b.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/champions-balcony-u-7508399a.avif) type("image/avif"),
+    url(/themes/highhall/scenes/champions-balcony-u-d0e1d68b.webp) type("image/webp"));
+}
+body:has(> script[src^="/roster-page.js"]) .portal {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/war-table-m-f4b431af.avif) type("image/avif"),
+    url(/themes/highhall/scenes/war-table-m-c6b32114.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/war-table-t-2e30d72d.avif) type("image/avif"),
+    url(/themes/highhall/scenes/war-table-t-41e32994.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/war-table-t-41e32994.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/war-table-d-b99594db.avif) type("image/avif"),
+    url(/themes/highhall/scenes/war-table-d-48edc660.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/war-table-u-79d16212.avif) type("image/avif"),
+    url(/themes/highhall/scenes/war-table-u-6a557b24.webp) type("image/webp"));
+}
+body:has(> script[src^="/email.js"]) .portal {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/dawn-peaks-m-06b3113f.avif) type("image/avif"),
+    url(/themes/highhall/scenes/dawn-peaks-m-7dfad1ce.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/dawn-peaks-t-b751a8c7.avif) type("image/avif"),
+    url(/themes/highhall/scenes/dawn-peaks-t-be6cbdea.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/dawn-peaks-t-be6cbdea.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/dawn-peaks-d-752496ee.avif) type("image/avif"),
+    url(/themes/highhall/scenes/dawn-peaks-d-2fccf3b6.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/dawn-peaks-u-0d58a553.avif) type("image/avif"),
+    url(/themes/highhall/scenes/dawn-peaks-u-354b54dc.webp) type("image/webp"));
+}
+body:has(> script[src^="/admin.js"]) .portal {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/council-chamber-m-a6e06a1d.avif) type("image/avif"),
+    url(/themes/highhall/scenes/council-chamber-m-e6d8d3d3.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/council-chamber-t-d4d95e09.avif) type("image/avif"),
+    url(/themes/highhall/scenes/council-chamber-t-69ce1050.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/council-chamber-t-69ce1050.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/council-chamber-d-bd17e090.avif) type("image/avif"),
+    url(/themes/highhall/scenes/council-chamber-d-87b3fb84.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/council-chamber-u-a58fc84d.avif) type("image/avif"),
+    url(/themes/highhall/scenes/council-chamber-u-cdc92ccc.webp) type("image/webp"));
+}
+.addon-page {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/guild-armoury-m-3ab73495.avif) type("image/avif"),
+    url(/themes/highhall/scenes/guild-armoury-m-86e2c9a3.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/guild-armoury-t-9f66e0f2.avif) type("image/avif"),
+    url(/themes/highhall/scenes/guild-armoury-t-a975f3e5.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/guild-armoury-t-a975f3e5.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/guild-armoury-d-c791cc25.avif) type("image/avif"),
+    url(/themes/highhall/scenes/guild-armoury-d-1862f2cb.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/guild-armoury-u-13797e9a.avif) type("image/avif"),
+    url(/themes/highhall/scenes/guild-armoury-u-a885c40a.webp) type("image/webp"));
+}
+.portal:has(#planner) {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/strategist-ridges-m-89b3690d.avif) type("image/avif"),
+    url(/themes/highhall/scenes/strategist-ridges-m-3c9e058f.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/strategist-ridges-t-03a6bc22.avif) type("image/avif"),
+    url(/themes/highhall/scenes/strategist-ridges-t-6e48e924.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/strategist-ridges-t-6e48e924.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/strategist-ridges-d-fcd0c7a0.avif) type("image/avif"),
+    url(/themes/highhall/scenes/strategist-ridges-d-120eb79b.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/strategist-ridges-u-b180ecb2.avif) type("image/avif"),
+    url(/themes/highhall/scenes/strategist-ridges-u-3656ab2f.webp) type("image/webp"));
+}
+.blacklist-page {
+  --hh-mobile: image-set(url(/themes/highhall/scenes/watchtower-m-f5fc4256.avif) type("image/avif"),
+    url(/themes/highhall/scenes/watchtower-m-8fdf09a9.webp) type("image/webp"));
+  --hh-tablet: image-set(url(/themes/highhall/scenes/watchtower-t-edd38528.avif) type("image/avif"),
+    url(/themes/highhall/scenes/watchtower-t-d6264120.webp) type("image/webp"));
+  --hh-fallback: url(/themes/highhall/scenes/watchtower-t-d6264120.webp);
+  --hh-desktop: image-set(url(/themes/highhall/scenes/watchtower-d-8bc8c3fb.avif) type("image/avif"),
+    url(/themes/highhall/scenes/watchtower-d-27064a71.webp) type("image/webp"));
+  --hh-wide: image-set(url(/themes/highhall/scenes/watchtower-u-315dcd37.avif) type("image/avif"),
+    url(/themes/highhall/scenes/watchtower-u-241514df.webp) type("image/webp"));
+}
+@media (min-width: 1280px) and (min-resolution: 1.5dppx) {
+  .portal-intro { --intro-art: var(--hh-wide, none); }
+}
+@media (max-width: 1024px) {
+  .portal-intro { --intro-art: var(--hh-tablet, none); }
+}
+@media (max-width: 800px) {
+  body:not(:has(#water)) header { padding: .5rem 12px; row-gap: .3rem; }
+  body:not(:has(#water)) header .brand { font-size: 1rem; }
+  body:not(:has(#water)) header .brand img { width: 36px; }
+  header nav { padding: 0; }
+  header nav > a, header nav .account-menu > a { padding-inline: 3px; }
+  .portal-intro { padding: 22px; }
+  .portal-intro::after { border-image-width: 20px; }
+  .portal .portal-intro h1 { font-size: clamp(1.9rem, 5.2vw, 2.4rem); }
+}
+@media (max-width: 600px) {
+  .portal-intro {
+    --intro-art: var(--hh-mobile, none);
+    --intro-shade: linear-gradient(90deg, #07111fee, #07111fbf 62%, #07111f20 94%),
+      linear-gradient(0deg, #07111fd6, #07111f99 40%, transparent 75%);
+    background-position: center, center, 72% center;
+    background-size: auto, auto, cover;
+  }
+  .portal .portal-intro h1 { max-width: 74%; font-size: clamp(1.8rem, 7.5vw, 2rem); }
+  .portal-intro > p:last-child { max-width: 100%; font-size: .9375rem; }
+  .portal-intro .eyebrow { font-size: .6875rem; letter-spacing: .12em; }
+  .portal .card { border-image-width: 17px; }
+  .portal .toolbar select { max-width: 100%; }
+}
+@supports not (background-image: image-set(url(/assets/crest.svg) type("image/svg+xml"))) {
+  .portal-intro { --intro-art: var(--hh-fallback, none); }
+}
+
+/* Champions and rosters share markup. Only anchors and buttons invite
+   interaction. Maintain the five-column grid and its local scroll region. */
+.fighter-grid .roster-cell {
+  position: relative;
+  background-color: var(--surface);
+  border: 1px solid #486077;
+  border-top: 2px solid var(--hh-edge);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 3px #091420, inset 0 0 22px #263e5550, 0 3px 6px #0003;
+}
+.fighter-grid .roster-cell::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 3px 3px auto auto;
+  width: 21px;
+  height: 21px;
+  transform: scaleX(-1);
+  background: url(/themes/highhall/heraldry/heraldic-corner.svg) center / contain no-repeat;
+}
+.fighter-grid strong { font-size: 1.05rem; padding-right: .25rem; }
+.fighter-grid .roster-cell:is(:hover, :focus-visible), button.roster-cell:is(:hover, :focus-visible) {
+  border-color: var(--accent-hover);
+  background-color: var(--hover);
+}
+.fighter-pages, .roster-notice { color: var(--text); }
+.roster-notice { border-color: var(--hh-warning); background-color: #292619; }
+.roster-grid .roster-cell { box-shadow: inset 0 1px #ffffff12, 0 2px 3px #0004; }
+.roster-grid button.roster-cell { border-color: var(--line-strong); }
+.roster-grid .role-dot { letter-spacing: .07em; }
+.roster-scroll, .agenda-scroll, .rank-scroll, .report-scroll { scrollbar-color: var(--line-strong) var(--input-bg); }
+dialog { max-height: 90dvh; }
+dialog::backdrop { background: #050910cc; }
+dialog h2 { margin: 0 0 1rem; }
+dialog label { display: block; margin-block: .8rem .35rem; }
+dialog select { min-height: 46px; padding: 8px; width: 100%; max-width: 22rem; }
+dialog button { display: block; }
+
+/* The darkest hours meet the attendance target. The rank timeline defines
+   its own properties and its first digit has a separate paint rule. */
+#overlap-grid, .rank-calendar {
+  --heat-0: #b4c5c6;
+  --heat-1: #88b8a8;
+  --heat-2: #61a288;
+  --heat-3: #316b58;
+  --heat-4: #123e36;
+  --heat-ink: var(--text);
+}
+#overlap-grid td button:is(.heat-0, .heat-1, .heat-2),
+.rank-calendar :is(.rank-heat-0, .rank-heat-1, .rank-heat-2).rank-start::first-letter,
+.rank-calendar .rank-active.rank-start::first-letter { color: var(--fl-obsidian); text-shadow: none; }
+.rank-calendar .rank-start::first-letter { color: var(--text); text-shadow: none; }
+.rank-calendar .rank-slot[data-rank] { border-color: #6b542b; }
+.rank-calendar .rank-slot[data-rank="1"] { border-color: var(--rank-window); }
+.rank-calendar .rank-slot.rank-active { border-color: var(--hh-polished); }
+.rank-calendar .rank-slot:focus-visible, #overlap-grid td button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px #101822;
+}
+.rank-calendar .rank-timeline { min-width: max(42rem, calc(6rem + 600px)); }
+.rank-calendar .rank-slot { min-height: 24px; }
+#agenda .slot:focus-visible, #agenda :is(.hour-fill, .day-fill):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+#agenda .slot[aria-pressed="true"] { font-weight: 700; }
+#agenda .slot[aria-pressed="mixed"] { font-weight: 700; text-shadow: 0 1px 2px #000; }
+#agenda .slot.paint-clear { color: var(--danger); }
+#planner :is(.agenda-scroll, .rank-scroll) { border-color: #617895; }
+/* Allow for the sticky Save bar, day headings and time column when the
+   browser scrolls the focused hour into view. */
+@media (min-height: 521px) {
+  html:has(#grid-scroll:focus-within) { scroll-padding-top: min(21rem, 60dvh); }
+}
+#grid-scroll { scroll-padding: 4rem 0 0 5rem; }
+.rank-scroll { scroll-padding-inline-start: 6rem; }
+#planner .agenda-card {
+  border-image: none;
+  border-color: var(--line-strong);
+}
+#planner .agenda-bar {
+  border-color: #617895;
+  box-shadow: inset 0 2px #364d66, 0 5px 8px -6px #000;
+}
+#planner .agenda-bar.is-dirty { border-bottom-color: var(--accent); }
+#planner .agenda-bar.is-dirty #save { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+#planner .agenda-heading select, #planner .agenda-actions select { max-width: 100%; }
+#planner .card .agenda-title h2 { font-size: clamp(1.45rem, 2.4vw, 1.85rem); }
+#planner .agenda-scroll summary { min-height: 24px; padding-block: .25rem; }
+#planner .agenda-scroll details { margin: .2rem; }
+#raids li.is-active .raid-choice { outline: 2px solid var(--accent); outline-offset: -2px; }
+#raids .raid-choice:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+#raids .raid-choice:hover { border-color: var(--accent-hover); }
+#raids .choice-time { font: 600 1.4rem/1.3 var(--body-font); font-variant-numeric: tabular-nums; }
+#raids .choice-count { color: var(--text); }
+#size-note { color: var(--hh-warning); }
+@media (max-width: 600px) {
+  #planner .agenda-actions select, #planner .agenda-heading select { min-width: 0; }
+  #planner .agenda-actions button { padding: .5rem; font-size: .8125rem; }
+  #planner .agenda-actions label { min-width: 0; }
+  #planner .agenda-actions select { flex-basis: 0; }
+  .portal #planner .suggestion-filters select { min-width: 0; }
+}
+@media (max-width: 389px) {
+  #site-theme { padding-inline: .25rem; }
+  #planner .agenda-bar label { font-size: .8125rem; gap: .25rem; }
+  #planner .agenda-actions label { margin-inline: -.4rem; }
+  #planner .agenda-bar select { padding-inline: .125rem; font-size: .875rem; }
+}
+
+/* Council records and corrections. The action key is independent of the
+   decision's position in a role- and status-dependent list. */
+.portal .transition { border-color: var(--hh-edge); margin-block: 1.5rem; }
+.portal .transition > summary { color: var(--text); }
+.transition-state { color: var(--hero-accent); }
+.transition form { box-shadow: var(--hh-recess); }
+.transition [role="status"] { color: var(--hh-warning); }
+.portal .app-row { border-radius: 0; }
+.portal .app-row strong { margin-bottom: .35rem; }
+.portal .app-row:is(:hover, :focus-visible) { box-shadow: inset 3px 0 var(--accent); }
+.portal .card > .tag + h2 { margin-top: .75rem; }
+.portal :is(#review-note, #rules-content) { line-height: 1.55; }
+.portal .user-row :is(label, select) { min-width: 0; overflow-wrap: anywhere; }
+.portal .user-row select { max-width: 100%; }
+.portal .report-scroll form button[type="submit"]:enabled,
+.portal button:is([data-decision="reject"], [data-decision="remove"]):enabled {
+  border-image: none;
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 2px #280c13;
+}
+.portal .report-scroll form button[type="submit"]:enabled:hover,
+.portal button:is([data-decision="reject"], [data-decision="remove"]):enabled:hover {
+  background: #642b32;
+  color: #fff3ef;
+}
+.report-scroll td:has(form) :is(.report-state, summary) { color: var(--danger); }
+.report-scroll .report-state { color: var(--muted); }
+.report-scroll thead th { border-bottom-color: var(--line-strong); }
+.report-scroll tbody tr:focus-within { background: #1d3045; }
+.blacklist-search { flex-wrap: wrap; }
+.addon-publisher fieldset, .portal .addon-publisher label { overflow-wrap: anywhere; }
+.addon-file-list strong, .addon-file-list a { color: var(--hero-accent); }
+.addon-file-list li:target { outline: 1px solid var(--accent); outline-offset: 3px; }
+.addon-file-list .file-visibility { color: #bbcadb; }
+.addon-publisher .checksum-toggle[aria-pressed="true"] {
+  color: var(--hh-warning);
+  border-image: none;
+  background: #392b18;
+}
+.checksum { font: .85rem/1.55 ui-monospace, monospace; color: #c4d2df; }
+
+/* Wave is a full document. Restore the Classic metrics and paints affected
+   by the shared theme foundation. game.css still owns water, canvas, HUD,
+   coarse-pointer controls, and the short landscape layout. */
+html:has(#water) { scroll-padding-top: 6rem; }
+body:has(#water) {
+  --surface: #111a28;
+  --line: #344356;
+  --line-strong: #718198;
+  --head-font: Georgia, "Palatino Linotype", serif;
+  --focus: var(--fl-amber);
+  --danger: #ffc1af;
+  --danger-bg: #3a2024;
+}
+body:has(#water) header {
+  position: static;
+  padding: 1rem 5%;
+  gap: .75rem 1.5rem;
+  border-color: var(--rule);
+}
+body:has(#water) .brand {
+  min-height: 0;
+  font: 600 1.15rem/1.3 var(--book);
+  letter-spacing: .16em;
+}
+body:has(#water) .brand img { width: 2.5rem; height: auto; }
+body:has(#water) header nav {
+  font: 600 .9375rem/1.4 var(--ui);
+  gap: .25rem 1.25rem;
+  padding: 0;
+  letter-spacing: normal;
+}
+body:has(#water) nav .account-menu > a { padding-inline: 0; }
+body:has(#water) .account-menu > a::after { content: none; }
+body:has(#water) .portal { padding: clamp(24px, 3vw, 40px) 5% 72px; background-color: var(--fl-obsidian); }
+body:has(#water) .card {
+  border-image: none;
+  box-shadow: none;
+  background: var(--surface);
+}
+body:has(#water) .card > h2:first-child::after { content: none; }
+body:has(#water) .card h2 { color: inherit; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+body:has(#water) .portal button {
+  font: 600 .875rem/1.4 var(--body-font);
+  letter-spacing: .01em;
+  box-shadow: none;
+  border-image: none;
+}
+body:has(#water) .portal button:disabled {
+  opacity: .5;
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+body:has(#water) #message { padding: 16px; border-width: 1px; border-radius: 0; }
+@media (max-width: 800px) {
+  body:has(#water) header { position: relative; padding: 8px 12px; gap: 4px .45rem; }
+  body:has(#water) header nav { width: auto; }
+  body:has(#water) nav .account-menu > a { padding-inline: 2px; }
+  body:has(#water) .portal { padding: 16px 14px 48px; }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  body:has(#water:not([hidden])) main.portal { padding: .3rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  header nav a, .portal .app-row, .fighter-grid a { transition: background-color .12s, color .12s, border-color .12s; }
+}
+@media (forced-colors: active) {
+  header::before, header::after, .portal-intro::after, footer::before { display: none; }
+  .portal .card::before, .portal .card::after,
+  .card:has(> #login, > #signup) button[type="submit"]::before,
+  .portal .portal-intro .eyebrow::before, .fighter-grid .roster-cell::after,
+  .portal .card > h2::after, .portal .tag::before, header nav a::after { display: none !important; }
+  #workspace .card > h2 { background-image: none !important; padding-right: 0; }
+  .portal .portal-intro { background: Canvas; }
+  .portal .portal-intro h1 { text-shadow: none; }
+  .portal .card, .portal .rules, .portal button, .portal .button, dialog, dialog button { border-image: none !important; }
+  .portal :focus-visible, header :focus-visible, dialog :focus-visible { outline: 3px solid Highlight !important; }
+  .portal .rank-calendar .rank-slot.rank-active, header [aria-current] { border-block: 3px solid Highlight; }
+}

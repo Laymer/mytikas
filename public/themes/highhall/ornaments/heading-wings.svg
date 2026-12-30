@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="32" viewBox="0 0 240 32" fill="none">
+  <defs>
+    <g id="wing">
+      <path d="M0 16h72l17-4 9-11 13 15L99 9l-4 12-25 1 13-4Z" fill="#906936"/>
+      <path d="M0 16h72l17-4 9-11-5 15Z" fill="#f1ca87"/>
+      <path d="M66 21h29l8-7-6 12-3-3Z" fill="#caa460"/>
+    </g>
+  </defs>
+  <use href="#wing"/>
+  <use href="#wing" transform="translate(240) scale(-1 1)"/>
+  <path d="m120 3 2 10 11 3-11 3-2 13-2-13-11-3 11-3Z" fill="#deae65"/>
+  <path d="M120 3v13l-2-3ZM133 16h-13l2-3Z" fill="#fff1d2"/>
+</svg>

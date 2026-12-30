@@ -160,15 +160,16 @@ async function loadDetail(id) {
     note.rows = 2;
     view.append(label, note);
     const actions = node("div", undefined, "actions");
-    for (const [key, title] of decisions)
-      actions.append(
-        action(title, async () => {
-          await api(`/api/admin/applications/${id}/${key}`, { note: note.value });
-          await loadDetail(id);
-          await loadQueue();
-          message("Application updated.", true);
-        }),
-      );
+    for (const [key, title] of decisions) {
+      const button = action(title, async () => {
+        await api(`/api/admin/applications/${id}/${key}`, { note: note.value });
+        await loadDetail(id);
+        await loadQueue();
+        message("Application updated.", true);
+      });
+      button.dataset.decision = key;
+      actions.append(button);
+    }
     view.append(actions);
   }
   const deliveries = node("details");
@@ -238,7 +239,7 @@ async function adminTools(root) {
   });
   const design = node("section", undefined, "card");
   design.innerHTML =
-    '<h2>Site design</h2><p>Applies to everyone as soon as it is saved. Features are the same in every design.</p><form id="theme-form"><label for="site-theme">Active design</label><select id="site-theme" name="theme"><option value="classic">Current UI</option><option value="marble">Marble Temple</option><option value="night">Summit Night</option><option value="warcamp">War Camp</option></select><button type="submit">Save design</button></form>';
+    '<h2>Site design</h2><p>Applies to everyone as soon as it is saved. Features are the same in every design.</p><form id="theme-form"><label for="site-theme">Active design</label><select id="site-theme" name="theme"><option value="classic">Current UI</option><option value="marble">Marble Temple</option><option value="night">Summit Night</option><option value="warcamp">War Camp</option><option value="highhall">First Light — The High Hall</option></select><button type="submit">Save design</button></form>';
   $("#site-theme", design).value = (await api("/api/admin/theme")).theme;
   bindForm($("#theme-form", design), async (form) => {
     await api("/api/admin/theme", { theme: form.get("theme") });

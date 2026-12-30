@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { expect, type Browser } from "@playwright/test";
 import { Client } from "./harness.js";
 import { myTikas } from "./nav.js";
+import { captureDesign, checkHighHall, designInteractions, wavePresentation } from "./highhall-visual.js";
 
 // Each site design only restyles the current UI. Compare every page with the current UI, as loaded and
 // with the My Tikas menu open, and require the same visible controls, no extra horizontal scrolling,
@@ -10,19 +11,23 @@ const pages = ["/", "/account.html", "/admin.html", "/availability.html", "/rost
 const viewports = [{ width: 390, height: 844 }, { width: 1280, height: 900 }];
 const backgrounds: Record<string, string> = {
   classic: "rgb(11, 14, 20)", marble: "rgb(245, 241, 233)", night: "rgb(10, 16, 29)", warcamp: "rgb(23, 16, 14)",
+  highhall: "rgb(13, 21, 33)",
 };
 
-type Inventory = { background: string; controls: string[]; overflow: number; lowContrast: string[]; measured: number };
+type Inventory = { background: string; controls: string[]; attributes: string[][]; overflow: number; lowContrast: string[]; measured: number };
 
 function inventory(): Inventory {
   const visible = (el: Element) => {
     const box = el.getBoundingClientRect();
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== "hidden";
   };
-  const controls = [...document.querySelectorAll("a[href], button, input, select, textarea, summary")]
-    .filter(visible)
+  const elements = [...document.querySelectorAll("a[href], button, input, select, textarea, summary")].filter(visible);
+  const controls = elements
     .map(el => el.tagName.toLowerCase() + ":" + (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.id || "")
       .replace(/\s+/g, " ").trim());
+  const attributes = elements.map(el => [...el.attributes]
+    .filter(attr => /^(id|name|href|type|required|minlength|maxlength|disabled|autocomplete|tabindex|aria-.*)$/.test(attr.name))
+    .map(attr => attr.name + "=" + attr.value));
   const rgba = (value: string) => {
     const parts = value.match(/rgba?\(([^)]+)\)/)?.[1]?.split(/[\s,/]+/).filter(Boolean).map(Number);
     return parts ? [parts[0]!, parts[1]!, parts[2]!, parts[3] ?? 1] : undefined;
@@ -65,7 +70,7 @@ function inventory(): Inventory {
   }
   return {
     background: getComputedStyle(document.body).backgroundColor,
-    controls, lowContrast, measured,
+    controls, attributes, lowContrast, measured,
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 }
@@ -84,7 +89,8 @@ export async function themesBrowser(browser: Browser, origin: string) {
   await admin.request(`/api/admin/applications/${id}/join`, {});
   const [riderName, riderValue] = rider.cookie.split("=") as [string, string];
   const baseline = new Map<string, Inventory>();
-  for (const theme of ["classic", "marble", "night", "warcamp"]) {
+  const wave = new Map<number, Awaited<ReturnType<typeof wavePresentation>>>();
+  for (const theme of ["classic", "marble", "night", "warcamp", "highhall"]) {
     assert.equal((await admin.request("/api/admin/theme", { theme })).status, 200);
     for (const viewport of viewports) {
       const context = await browser.newContext({ viewport });
@@ -99,7 +105,17 @@ export async function themesBrowser(browser: Browser, origin: string) {
       }}));
       const page = await context.newPage(), errors: string[] = [];
       page.on("pageerror", e => errors.push(e.message));
+      const art: string[] = [];
+      page.on("request", request => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith("/themes/highhall/")) art.push(path);
+      });
+      page.on("response", response => {
+        if (response.status() >= 400 && response.url().startsWith(origin + "/themes/highhall/"))
+          errors.push(`${response.status()} ${response.url()}`);
+      });
       for (const path of pages) {
+        art.length = 0;
         if (path === "/api/racing/play")
           await context.addCookies([{ name: riderName, value: riderValue, url: origin, httpOnly: true, sameSite: "Lax" }]);
         const response = await page.goto(origin + path);
@@ -110,7 +126,12 @@ export async function themesBrowser(browser: Browser, origin: string) {
         // rests away from the bar, so the menu is not opened by hover where the last page had its button.
         await page.mouse.move(2, viewport.height / 2);
         const signedIn = await myTikas(page).count() > 0;
+        // A hover-opened menu closes after a short delay. Wait for it before
+        // sampling the painted background under the introduction text.
         if (signedIn) await expect(myTikas(page)).toHaveAttribute("aria-expanded", "false");
+        if (theme !== "highhall") assert.deepEqual(art, [], `${theme} ${path} does not load High Hall assets`);
+        else await checkHighHall(page, path, art);
+        await captureDesign(page, theme, path);
         const states: [string, Inventory][] = [["", await page.evaluate(inventoryScript) as Inventory]];
         if (signedIn) {
           await myTikas(page).click();
@@ -118,12 +139,18 @@ export async function themesBrowser(browser: Browser, origin: string) {
           assert.ok(list.x >= 0 && list.y >= 0 && list.x + list.width <= viewport.width && list.y + list.height <= viewport.height,
             `${theme} ${viewport.width}${path} keeps the My Tikas menu on screen`);
           states.push([" with My Tikas open", await page.evaluate(inventoryScript) as Inventory]);
+          await captureDesign(page, theme, path, "menu");
           await page.keyboard.press("Escape");
+          await expect(myTikas(page)).toHaveAttribute("aria-expanded", "false");
         }
         if (path === "/admin.html") {
           await page.locator(".transition summary").click();
           await expect(page.getByLabel("Show members on Our fighters")).toBeEnabled();
           states.push([" with Guild transition open", await page.evaluate(inventoryScript) as Inventory]);
+          await page.getByText("Admin tools · rules and account roles", { exact: true }).click();
+          await expect(page.getByLabel("Active design")).toHaveValue(theme);
+          states.push([" with Admin tools open", await page.evaluate(inventoryScript) as Inventory]);
+          await captureDesign(page, theme, path, "tools");
         }
         for (const [state, seen] of states) {
           const key = viewport.width + path + state, where = `${theme} ${key}`;
@@ -133,9 +160,20 @@ export async function themesBrowser(browser: Browser, origin: string) {
           const current = baseline.get(key);
           assert.ok(current, where + " has the same states as the current UI");
           assert.deepEqual(seen.controls, current.controls, where + " offers the same visible controls as the current UI");
+          assert.deepEqual(seen.attributes, current.attributes, where + " preserves destinations, form constraints and accessibility attributes");
           assert.ok(seen.overflow <= Math.max(0, current.overflow), `${where} scrolls sideways by ${seen.overflow}px`);
           assert.ok(seen.measured >= 5, `${where} measured contrast for only ${seen.measured} texts`);
           assert.deepEqual(seen.lowContrast, [], where + " keeps text readable");
+        }
+        await designInteractions(page, theme, path);
+        if (path === "/api/racing/play" && (theme === "classic" || theme === "highhall")) {
+          const presentation = await wavePresentation(page);
+          if (theme === "classic") wave.set(viewport.width, presentation);
+          else {
+            const original = wave.get(viewport.width)!;
+            assert.deepEqual(presentation.practice, original.practice, "The racing canvas, HUD and controls match Classic");
+            assert.ok(presentation.lobby.equals(original.lobby), "The game lobby renders exactly as in Classic");
+          }
         }
       }
       assert.deepEqual(errors, []);

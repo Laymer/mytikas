@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="240" viewBox="0 0 128 240" fill="none">
+<defs>
+    <linearGradient id="silk">
+      <stop stop-color="#101829"/><stop offset=".07" stop-color="#233856"/>
+      <stop offset=".19" stop-color="#0e1b31"/><stop offset=".54" stop-color="#203755"/>
+      <stop offset=".84" stop-color="#0c1a2c"/><stop offset=".95" stop-color="#243954"/>
+      <stop offset="1" stop-color="#0f1b2c"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".28" y2="1">
+      <stop stop-color="#fff0c8"/><stop offset=".2" stop-color="#dbae6a"/>
+      <stop offset=".46" stop-color="#936439"/><stop offset=".65" stop-color="#f8d99a"/>
+      <stop offset="1" stop-color="#986330"/>
+    </linearGradient>
+    <path id="stitch" d="M15 22v135l49 43 49-43V22"/>
+  </defs>
+  <path d="M8 16h112v185l-12-12-44 48-44-48-12 12Z" fill="url(#silk)" stroke="#91683f" stroke-width="2"/>
+  <path d="M9 200v-22l11 6 44 45 45-46 10-5v21l-11-10-44 48-44-48Z" fill="url(#edge)"/>
+  <use href="#stitch" stroke="url(#edge)" stroke-width="3"/>
+  <use href="#stitch" transform="translate(3 5) scale(.953)" stroke="#ffdfa1" stroke-dasharray="2 2"/>
+  <path d="m64 207 47-41-47 52-47-52ZM23 159l41 28 40-28-40 15Z" fill="url(#edge)"/>
+  <path d="M0 13 8 7l7 4h98l7-4 8 6-8 6-7-4H15l-7 4Z" fill="url(#edge)" stroke="#896639"/>
+  <path d="M16 28V5h13v23l-6 6Zm35 0V5h26v23L64 39Zm48 0V5h13v23l-6 6Z" fill="#1e334b" stroke="#ddb374"/>
+  <path d="m20 43 44 13 44-13-44 20Z" fill="#c69d60"/>
+  <g transform="translate(25.6 72) scale(.8)" fill="url(#edge)">
+  <path d="M3 17 48 3l45 14v32c0 26-21 45-45 60C24 94 3 75 3 49Zm6 4v28c0 21 17 39 39 53 22-14 39-32 39-53V21L48 9Z" fill-rule="evenodd"/>
+  <path d="M14 62 32 25l16 21 16-21 18 37-17-13 6 22-11-8-3-15-9 13-9-13-3 15-11 8 6-22Z"/>
+  <path d="m48 66 8 9-8 17-8-17z"/>
+  </g>
+  <path d="m64 80 1.5 7 6 2-6 1-1.5 8-1.5-8-6-1 6-2Z" fill="#fff1d2"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64" fill="none">
+  <defs>
+    <linearGradient id="engraved" x2="0" y2="1">
+      <stop stop-color="#fff3c9"/><stop offset=".25" stop-color="#93663a"/>
+      <stop offset=".8" stop-color="#68431f"/><stop offset="1" stop-color="#d39a52"/>
+    </linearGradient>
+    <g id="cap">
+      <path d="M1 15V1h14L8 3H3v5Z" fill="#ffeabc"/>
+      <path d="M4 12V4h8L7 7Z" fill="#8a5929"/>
+      <path d="M7 6 5 5l1 2Z" fill="#ffe2aa"/>
+    </g>
+  </defs>
+  <rect x="1.5" y="1.5" width="93" height="61" stroke="url(#engraved)" stroke-width="3"/>
+  <rect x="4.5" y="4.5" width="87" height="55" stroke="#895725"/>
+  <path d="M5.5 5.5h85v53" stroke="#ffe2aa"/>
+  <use href="#cap"/>
+  <use href="#cap" transform="translate(96) scale(-1 1)"/>
+  <use href="#cap" transform="translate(0 64) scale(1 -1)"/>
+  <use href="#cap" transform="translate(96 64) scale(-1)"/>
+</svg>

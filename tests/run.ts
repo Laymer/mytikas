@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { seededOrder } from "../qa/reliability/seed.js";
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { createApp } from "../src/app.js";
 import { scanTick } from "../src/blacklist.js";
 import { harness, Client, character, html, PASS, close, listen } from "./harness.js";
@@ -16,6 +18,8 @@ import {
 import { tick } from "../src/worker.js";
 import { deliverDiscord } from "../src/discord.js";
 import { migrate } from "../src/migrate.js";
+import { themes } from "../src/theme.js";
+import { assertHighHallAssets } from "./highhall-assets.js";
 
 let h: Awaited<ReturnType<typeof harness>>;
 beforeEach(async () => {
@@ -763,6 +767,96 @@ scenario("only admins choose the site design; every page receives it and falls b
   } finally {
     await h.pool.query("ALTER TABLE site_theme_events_unavailable RENAME TO site_theme_events");
   }
+});
+
+scenario("High Hall artwork is local, complete and within size budgets", assertHighHallAssets);
+
+scenario("all five designs switch, revalidate and persist with append-only history", async () => {
+  const admin = await staff(), path = "/api/admin/theme";
+  const designs = ["classic", "marble", "night", "warcamp", "highhall"];
+  assert.deepEqual(themes, designs);
+  const base = await readFile("public/themes/base.css", "utf8");
+  const expected = new Map<string, string>();
+  for (const design of designs)
+    expected.set(design, design === "classic" ? "" : base + "\n" + await readFile(`public/themes/${design}.css`, "utf8"));
+  const events: { theme: string; actor_id: string }[] = [];
+  const save = async (theme: string) => {
+    const saved = await admin.request(path, { theme });
+    assert.equal(saved.status, 200);
+    assert.deepEqual(saved.data, { theme });
+    assert.deepEqual((await admin.request(path)).data, { theme });
+    events.push({ theme, actor_id: h.admin.id });
+  };
+  const stylesheet = (etag?: string) => fetch(h.cfg.origin + "/theme.css", {
+    headers: etag ? { "If-None-Match": etag, "Cache-Control": "max-age=0" } : {},
+  });
+  for (const from of designs) {
+    for (const to of designs) {
+      await save(from);
+      const current = await stylesheet();
+      assert.equal(await current.text(), expected.get(from));
+      const tag = current.headers.get("etag");
+      assert.ok(tag);
+      await save(to);
+      const next = await stylesheet(tag);
+      assert.equal(next.status, from === to ? 304 : 200, `${from} to ${to}`);
+      assert.equal(next.headers.get("set-cookie"), null);
+      assert.equal(next.headers.get("cache-control"), "private, no-cache");
+      if (from !== to) {
+        assert.notEqual(next.headers.get("etag"), tag);
+        assert.equal(await next.text(), expected.get(to));
+      }
+    }
+  }
+  await h.restart();
+  assert.deepEqual((await admin.request(path)).data, { theme: "highhall" });
+  assert.equal(await (await stylesheet()).text(), expected.get("highhall"));
+  assert.deepEqual((await h.pool.query("SELECT theme,actor_id FROM site_theme_events ORDER BY id")).rows, events);
+
+  // Simulate a missing CSS file without renaming a file in a shared checkout.
+  await h.pool.query(`ALTER TABLE site_theme_events RENAME TO saved_theme_events;
+    CREATE VIEW site_theme_events AS SELECT id, 'missing-theme-file'::text AS theme FROM saved_theme_events`);
+  try {
+    const fallback = await stylesheet();
+    assert.equal(fallback.status, 200);
+    assert.equal(fallback.headers.get("cache-control"), "private, no-cache");
+    assert.equal(await fallback.text(), "");
+  } finally {
+    await h.pool.query("DROP VIEW site_theme_events; ALTER TABLE saved_theme_events RENAME TO site_theme_events");
+  }
+});
+
+scenario("High Hall refuses invalid, unauthorized and concurrently demoted selections", async () => {
+  const admin = await staff(), mod = await staff("mod@example.test"), visitor = client();
+  const { account } = await applicant();
+  const path = "/api/admin/theme", choice = { theme: "highhall" };
+  await visitor.init();
+  assert.equal((await visitor.request(path, choice)).status, 401);
+  for (const other of [mod, account]) assert.equal((await other.request(path, choice)).status, 403);
+  for (const theme of ["highhal", "HighHall", " highhall", "highhall ", ["highhall"]])
+    assert.equal((await admin.request(path, { theme })).status, 400);
+  assert.equal((await admin.request(path, choice, { Origin: "https://example.invalid" })).status, 403);
+  assert.equal((await admin.request(path, choice, { "X-CSRF-Token": "" })).status, 403);
+
+  // Hold the demotion open through the session read, then let the transactional
+  // role check observe it before any theme event can be appended.
+  const connection = await h.pool.connect();
+  try {
+    await connection.query("BEGIN");
+    await connection.query("UPDATE users SET role='MODERATOR' WHERE id=$1", [h.admin.id]);
+    const pending = admin.request(path, choice);
+    let waiting = false;
+    for (let i = 0; i < 500 && !waiting; i++) {
+      waiting = !!(await h.pool.query(
+        "SELECT 1 FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT role FROM users%FOR SHARE'",
+      )).rowCount;
+      if (!waiting) await delay(10);
+    }
+    assert.ok(waiting, "Theme selection rechecks the administrator inside the transaction");
+    await connection.query("COMMIT");
+    assert.equal((await pending).status, 403);
+  } finally { connection.release(true); }
+  assert.equal((await h.pool.query("SELECT theme FROM site_theme_events")).rowCount, 0);
 });
 
 const transitionPath = "/api/admin/guild-transition";

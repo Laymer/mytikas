@@ -16,6 +16,8 @@ Landing tests must catch missing or duplicate build hooks, unintended exports, s
 
 ## Application contract
 
-All four selectable themes retain their individual layout and palette. Preserve game colours, existing forms, class displays, admin roles, historical records, integration slugs, Discord IDs and add-on archive names and paths. Keep the OlympusMytikas repository link and file names until the add-on itself is renamed by its owner. The public directory explicitly explains temporary inclusion of both guilds while enabled. The admin panel names both guilds to make the two choices unambiguous.
+All five selectable themes retain their individual layout and palette. [First Light — The High Hall](HIGH-HALL.md) uses application-only illustrations and the existing shield. Keep its assets outside the Pages allowlist and the approved landing reference.
+
+Preserve game colours, existing forms, class displays, admin roles, historical records, integration slugs, Discord IDs and add-on archive names and paths. Keep the OlympusMytikas repository link and file names until the add-on itself is renamed by its owner. The public directory explicitly explains temporary inclusion of both guilds while enabled. The admin panel names both guilds to make the two choices unambiguous.
 
 The [transition contract](USER-MANUAL.md#manage-the-guild-transition) is the only extension to guild policy. Test each switch independently, duplicate transfers, source outages, revision conflicts, changes during a remote lookup, CSRF, demotion, runtime grants and non-admin denial. Use synthetic data for every captured state. Follow the [014 rollout and rollback instructions](PRODUCTION-ROLLOUT.md) before enabling the matched web and worker release. The grace period has no timer.

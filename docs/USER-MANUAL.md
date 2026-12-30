@@ -120,9 +120,11 @@ applications but cannot use those administrator tools. For a new normal database
 create the first administrator with `./mytikas.sh admin` in a terminal.
 
 **Site design**, also in the admin tools, changes the look of the app for everyone.
-Choose **Current UI**, **Marble Temple**, **Summit Night** or **War Camp** in **Active
-design**, then choose **Save design**. Every design has the same pages, controls and
-features; only colours, type, spacing and artwork change. The public landing site at
+In **Active design**, choose **Current UI**, **Marble Temple**, **Summit Night**,
+**War Camp** or **First Light — The High Hall**. Choose **Save design** to apply it.
+Other visitors see the change on their next page load. You can switch back the same way.
+New sites start with **Current UI**. Upgrading keeps the existing selection.
+Every design has the same pages, controls and features. The public landing site at
 mytikas.monster keeps its own look. [UX research](UX-RESEARCH.md) explains each design.
 
 ## Revise a reopened application

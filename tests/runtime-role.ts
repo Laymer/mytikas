@@ -65,6 +65,10 @@ try {
   assert.equal((await admin.request('/api/admin/rules',{content:'Runtime role published rules.'})).status,201);
   assert.equal((await admin.request('/api/admin/theme',{theme:'night'})).status,200);
   assert.match(await (await fetch(cfg.origin+'/theme.css')).text(),/--bg: #0a101d/);
+  assert.equal((await admin.request('/api/admin/theme',{theme:'highhall'})).status,200);
+  assert.deepEqual((await pool.query('SELECT theme,actor_id FROM site_theme_events ORDER BY id')).rows, [
+    {theme:'night',actor_id:h.admin.id}, {theme:'highhall',actor_id:h.admin.id},
+  ]);
   for (const sql of ["UPDATE site_theme_events SET theme='marble'","DELETE FROM site_theme_events"])
     await assert.rejects(pool.query(sql), e => (e as {code:string}).code==='42501');
   const settings = { showLegacy: false, allowLegacy: true, revision: "0" };

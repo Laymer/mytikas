@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64" fill="none">
+  <defs>
+    <linearGradient id="iron" x2="0" y2="1">
+      <stop stop-color="#a1b7c8"/><stop offset=".3" stop-color="#39526c"/>
+      <stop offset=".62" stop-color="#263a50"/><stop offset="1" stop-color="#546a82"/>
+    </linearGradient>
+    <g id="cap">
+      <path d="M1 11V1h10L4 4Z" fill="#798ba1"/>
+      <path d="M4 8V4h4Z" fill="#b08b53"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="94" height="62" stroke="url(#iron)" stroke-width="2"/>
+  <path d="M2 62V2h92" stroke="#263a50"/>
+  <path d="M1 61h92V1" stroke="#090e16"/>
+  <use href="#cap"/>
+  <use href="#cap" transform="translate(96) scale(-1 1)"/>
+  <use href="#cap" transform="translate(0 64) scale(1 -1)"/>
+  <use href="#cap" transform="translate(96 64) scale(-1)"/>
+</svg>

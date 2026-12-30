@@ -171,3 +171,32 @@ For a full rollback, preserve the upgraded state and agree on a recovery point
 with the operator. Restore the verified pre-014 snapshot into fresh storage
 with its matching image and grants. An image-only rollback fails schema
 readiness. Reconcile changes made after the snapshot.
+
+## First Light — The High Hall (migration 015)
+
+This upgrade preserves the selected design. Rehearse switching through all five
+options only on an isolated copy with synthetic accounts. Saving a design always
+appends an event, even when the value is unchanged.
+
+1. Follow the staged deployment and verified restore procedure above. Record the
+   deployed image IDs and checksums. Quiesce ingress, the app, worker and any
+   enabled synchronizer. Record the event count, latest ID and design before
+   migrating. An empty table means **Current UI**.
+2. Run the project migrator as owner to apply
+   [015](../migrations/015_site_theme_highhall.sql) during the
+   maintenance window. PostgreSQL takes a table lock to replace and validate
+   the check constraint. Reapply `scripts/runtime-grants.sql`. Verify checksums
+   through 015, the original event count, latest ID and design.
+3. Start the matched web and worker image. Check schema readiness, worker
+   heartbeat and the enabled integrations. Reload the admin page to pick up
+   the versioned admin module. Verify the fifth option and unchanged selection
+   without saving. Check the matching `/theme.css` response and its
+   `private, no-cache` header. Restore normal service with the operator.
+
+For a visual rollback after intentional activation, save the previous design
+through Admin tools. Leave the history intact. Prefer a compatible fix forward
+for code defects. A pre-015 image fails the exact schema readiness check against
+015. For a full recovery preserve the upgraded state, agree on a recovery point,
+restore the verified pre-015 backup into fresh storage with its matching images
+and grants, and reconcile later writes. Never rewrite 012 or remove events to
+downgrade the constraint.

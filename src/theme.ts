@@ -5,7 +5,7 @@ import { assertRole } from "./applications.js";
 import { transaction, type Pool } from "./db.js";
 import { HttpError } from "./validation.js";
 
-export const themes = ["classic", "marble", "night", "warcamp"];
+export const themes = ["classic", "marble", "night", "warcamp", "highhall"];
 const latest = "SELECT theme FROM site_theme_events ORDER BY id DESC LIMIT 1";
 
 export async function activeTheme(pool: Pool): Promise<string> {

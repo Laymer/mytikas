@@ -2,6 +2,7 @@ import { transitionBrowser } from "./guild-transition-browser.js";
 import { fightersBrowser } from "./fighters-browser.js";
 import {activateBrowser} from "./browser-activation.js";
 import { themesBrowser } from "./theme-browser.js";
+import { highHallSelection } from "./highhall-visual.js";
 import { accountMenuBrowser } from "./account-menu-browser.js";
 import { chromium, firefox, webkit, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -115,6 +116,7 @@ try {
   await checkpoint(staff);
   await staff.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(staff.locator("#detail .tag")).toHaveText("SUBMITTED");
+  await expect(staff.getByRole("button", { name: "Reject", exact: true })).toHaveAttribute("data-decision", "reject");
   await staff
     .getByLabel("Review note")
     .fill("Please add your usual play time.");
@@ -147,6 +149,7 @@ try {
   await staff.getByLabel("Active design").selectOption("classic");
   await staff.getByRole("button", { name: "Save design" }).click();
   await expect.poll(bodyBackground).toBe("rgb(11, 14, 20)");
+  await highHallSelection(browser, staff, h.cfg.origin);
   await transitionBrowser(staff, h.cfg.origin, () => checkpoint(staff));
   await checkpoint(applicant);
   await applicant.reload();

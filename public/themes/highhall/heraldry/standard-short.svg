@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144" fill="none">
+<defs>
+    <linearGradient id="silk">
+      <stop stop-color="#101829"/><stop offset=".07" stop-color="#233856"/>
+      <stop offset=".19" stop-color="#0e1b31"/><stop offset=".54" stop-color="#203755"/>
+      <stop offset=".84" stop-color="#0c1a2c"/><stop offset=".95" stop-color="#243954"/>
+      <stop offset="1" stop-color="#0f1b2c"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".28" y2="1">
+      <stop stop-color="#fff0c8"/><stop offset=".2" stop-color="#dbae6a"/>
+      <stop offset=".46" stop-color="#936439"/><stop offset=".65" stop-color="#f8d99a"/>
+      <stop offset="1" stop-color="#986330"/>
+    </linearGradient>
+  </defs>
+  <path d="M5 8h86v91l-43 43L5 99Z" fill="url(#silk)" stroke="#c69d60" stroke-width="2"/>
+  <path d="M10 15v79l38 37 38-37V15" stroke="url(#edge)" stroke-width="2"/>
+  <path d="M13 21v71l35 34 35-34V21" stroke="#936439" stroke-dasharray="2 1"/>
+  <path d="M0 7 5 2l6 3h74l6-3 5 5-5 5-6-3H11l-6 3Z" fill="url(#edge)"/>
+  <path d="M10 16V3h9v13l-4 5ZM43 16V3h10v13l-5 5Zm34 0V3h9v13l-5 5Z" fill="#1e334b" stroke="#ddb374"/>
+  <g transform="translate(18 30) scale(.625)" fill="url(#edge)">
+  <path d="M3 17 48 3l45 14v32c0 26-21 45-45 60C24 94 3 75 3 49Zm6 4v28c0 21 17 39 39 53 22-14 39-32 39-53V21L48 9Z" fill-rule="evenodd"/>
+  <path d="M14 62 32 25l16 21 16-21 18 37-17-13 6 22-11-8-3-15-9 13-9-13-3 15-11 8 6-22Z"/>
+  <path d="m48 66 8 9-8 17-8-17z"/>
+  </g>
+  <path d="m48 102 4 5-4 9-4-9Z" fill="url(#edge)"/>
+</svg>

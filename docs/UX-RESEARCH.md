@@ -1,6 +1,6 @@
 # UX research behind the site designs
 
-The app offers three alternative designs next to the current UI. An administrator picks one
+The app offers four alternative designs next to the current UI. An administrator picks one
 for everyone in **Admin tools · Site design**. This page records the research each design
 applies and its limits.
 
@@ -47,7 +47,7 @@ least 44 px, and reduced-motion settings are respected.
 
 ## Navigation
 
-All four designs, including the current UI, share one top bar. Visitors see three public tabs:
+All five designs, including the current UI, share one top bar. Visitors see three public tabs:
 **The summit**, **Our fighters** and **Your account**. After sign-in the account tab becomes
 **My Tikas**, and the member pages move into its menu, with **Sign out** last.
 
@@ -62,17 +62,24 @@ All four designs, including the current UI, share one top bar. Visitors see thre
   marked inside the menu, and My Tikas is highlighted while you are on one of its pages. Public
   addon files no longer have a visitor tab and are shared by their direct link.
 
-## The three designs
+## The four alternative designs
 
-All three keep every page, control, label and order of the current UI. They change only
-stylesheets and images, so feature parity holds by construction. A browser test compares
-each design with the current UI on every page.
+All four keep the pages, controls, labels and order of the current UI. A browser test
+compares each design with the current UI on every page, including open navigation
+and expanded administrative controls.
 
 | Design | Character | Ergonomic emphasis |
 | --- | --- | --- |
 | Marble Temple | Light stone and bronze, a temple at dawn | Reading comfort: dark-on-light text, readable system fonts, quiet surfaces for forms, rules and reports |
 | Summit Night | Deep blue, a moonlit summit under an aurora | Low visual complexity: one cool accent, flat surfaces, a narrower content width, calm heat maps in dense grids |
 | War Camp | Ember and crimson, banners and campfires at sunset | Thumb-first phones: bottom navigation bar, targets of about 9 mm, raised primary actions and accent-topped cards |
+| First Light — The High Hall | The summit at sunrise, seen through the doors and galleries of the guild hall | Confine paintings to the introduction. Keep records, calendars and decisions on quiet surfaces with system text and distinct focus outlines. |
+
+[High Hall](HIGH-HALL.md) makes one exception to the vector-only artwork guidance.
+It loads one responsive local painting per illustrated view. Its largest AVIF budget is
+92 KiB on high-density desktops. The compact composition has a 28 KiB AVIF budget.
+The extra transfer buys depth and a different setting for each activity. Check loading
+and layout shift against Current UI whenever the artwork changes.
 
 Shared improvements:
 - On desktop the navigation stays at the top, and the current page is marked. Raid availability is the exception: its pinned save bar takes that place.
